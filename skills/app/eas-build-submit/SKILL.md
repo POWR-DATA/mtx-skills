@@ -2,7 +2,7 @@
 name: eas-build-submit
 description: Build and submit Expo apps to Google Play and the App Store using EAS, and publish OTA updates safely — credential setup, eas.json configuration, CI/CD integration, and the EAS CLI submission and update workflow
 author: PowerData
-version: 1.6.0
+version: 1.7.0
 license: MIT
 ---
 
@@ -54,6 +54,7 @@ After an Expo React Native app builds successfully via EAS Build. Apply when set
 - **Verify a published update from its manifest, not the dashboard.** Request the manifest from the EAS update server with the Expo protocol headers (multipart response) and assert name, scheme, `appEnv`, bundle id and backend URL per platform — this caught production updates carrying development settings that no dashboard view showed.
 - **A workflow that publishes a production OTA on any push to `release/**` is a production deploy with no approval.** Make it `workflow_dispatch` only, bound to a GitHub environment with required reviewers, and have the preview workflow use the same variant-setting wrapper (see *Gated production OTA workflow* in `reference.md`).
 - **Promote a tested OTA with `eas update:republish`, not a rebuild.** Once a group has been tested, run `eas update:republish --group <group-id> --destination-channel production --platform all` so production gets the byte-identical bundle. Rebuilding can introduce a different binary than the one that passed the test.
+- **Inspect the built artefact before any store submission, and resolve config files from the project root.** A config plugin that reads `app.json` from the process working directory can silently skip linking a native module when the build runs from another directory, while the JavaScript still imports that module and the app would crash at launch. Signing, environment and backend checks all pass on such a build, so check that the artefact contains the linked module, and cover the path resolution with a test.
 
 ## Process
 
@@ -93,6 +94,7 @@ After an Expo React Native app builds successfully via EAS Build. Apply when set
 - [ ] Production OTA published via the wrapper (`APP_VARIANT` + `--environment`, clean tree) and its manifest read back per platform
 - [ ] Production OTA workflow is `workflow_dispatch` only, behind a GitHub environment with required reviewers; preview uses the same wrapper
 - [ ] A tested OTA is promoted with `eas update:republish` to the production channel rather than rebuilt
+- [ ] The built artefact is inspected for every expected native module before submission, and plugins resolve config files from the project root
 
 ## Avoid
 

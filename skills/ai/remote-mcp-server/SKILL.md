@@ -2,7 +2,7 @@
 name: remote-mcp-server
 description: Run a public remote MCP server for AI connector directories — a custom-domain proxy in front of the server, domain verification, tool annotations, MCP Apps widgets, output sanitisation and spoof-proof rate limits
 author: PowerData
-version: 1.0.0
+version: 1.1.0
 license: MIT
 ---
 
@@ -41,6 +41,7 @@ Partial inputs are fine. State assumptions for the rest.
 - **Widgets: handshake first, then the result, with a fallback image.** An MCP Apps widget must complete `ui/initialize` with the host before it expects the tool result. If its rendering library (here, a map library) cannot start, it should fall back to a static PNG.
 - **Key public rate limits on an address the caller cannot set.** Any caller can set `X-Forwarded-For`, so a limit keyed on it is a limit the caller chooses. Use the platform's connecting-IP header. Trust a proxy-forwarded client IP only when the request comes from your own proxy's egress, and make the proxy strip any caller-supplied copy first. For reading the client IP inside an edge function, see `supabase-edge-functions`.
 - **Check the caller's own limit before the shared ceiling.** In the other order, one busy address can use up everyone's shared budget before its own limit stops it.
+- **Version the card widget's resource URI and drive its theme from config.** A host may keep showing a cached card widget after the HTML changes, so bump a version in the resource URI with each card change and keep serving the older versions. Drive per-season colours from config rows keyed by season id so a season switch needs no redeploy, falling back to a neutral theme when a season has no row.
 
 ## Process
 
@@ -78,6 +79,7 @@ Partial inputs are fine. State assumptions for the rest.
 - [ ] Widget completes `ui/initialize` before it expects the tool result, and falls back to a static PNG
 - [ ] Rate-limit key never comes from `X-Forwarded-For`; a forwarded client IP is trusted only from your own proxy's egress
 - [ ] Per-caller limit checked before the shared ceiling
+- [ ] The card resource URI carries a version bumped on each change with older versions still served, and season themes come from config with a neutral fallback
 
 ## Avoid
 
