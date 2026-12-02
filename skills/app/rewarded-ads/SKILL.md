@@ -32,7 +32,7 @@ Partial inputs are fine.
 - **Test consent on a build that ships the ads SDK.** A published European (GDPR) consent message in the ad network's Privacy and messaging settings only appears in app builds that actually include the UMP and ads SDK. Older store builds without it never show the message, so a "no message" result from such a build proves nothing.
 - **Count per-day caps in the app's local market timezone, not UTC.** A cap such as a failed-ad-load fallback limit that is counted in UTC resets mid-day for users. Test the reset at the market's local midnight.
 - **Verify the signature over the percent-decoded query.** Google signs everything before `&signature=` after percent-decoding, with a literal `+` kept as `+`. Verifying the raw encoded query fails on real callbacks whose custom data is URL-encoded JSON, while the console's Verify URL probe has nothing to encode, so it still passes and hides the bug.
-- **Validate the decoded fields after the signature passes.** Reject repeated keys, keys outside the network's documented set, and any `&`, `=`, `%` or `+` left inside decoded custom fields, so a re-encoded payload cannot smuggle a second value past the check.
+- **Validate the decoded fields after the signature passes.** Reject repeated keys, keys outside the network's documented set, and any `&`, `=`, `%` or `+` left inside decoded custom fields (custom data and user id), so a re-encoded payload cannot smuggle a second value past the check. The signature check keeps `+` literal; this later field check is what refuses it inside custom fields.
 - **Check the signature before the payload, and answer the Verify URL probe with 200.** The console's probe is a genuinely signed callback with no grant payload. A handler that checks the payload or ad unit first returns 400 and the console will not enable the verified URL, so return 200 with no grant for a verified request that lacks a payload, and keep 400 for a missing or bad signature.
 - **Register the callback URL without a query string.** The network appends its own parameters, so a query string on the registered URL corrupts the signed message.
 
@@ -43,7 +43,7 @@ Partial inputs are fine.
 3. **Implement verification**: read the key id and signature from the query, build the signed message from the decoded query before `&signature=`, and verify the signature with the network's published public key.
 4. **Order the checks**: signature first, then key, environment and ad unit checks, then the grant. A verified request with no grant payload returns 200 and grants nothing.
 5. **Register the URL**: add the bare callback URL in the console and use its Verify URL test.
-6. **Test with real shapes**: sign a test callback whose custom data is encoded JSON containing a raw `+`, and confirm tampered signatures, repeated keys and a signature over the raw query are all refused.
+6. **Test with real shapes**: sign a test callback whose custom data is encoded JSON and confirm it is accepted. Then confirm that a tampered signature, a repeated key, a signature over the raw query, and a raw `+` inside a custom field (correctly signed over the literal `+`) are all refused.
 
 ## Output format
 

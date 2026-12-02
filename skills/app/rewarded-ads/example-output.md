@@ -20,7 +20,7 @@
 2. Verify the signature first. Missing or bad signature returns 400.
 3. A verified request with no grant payload returns 200 with no grant. This is the console's probe.
 4. For a real payload, check key, environment and ad unit, then grant.
-5. Reject repeated keys, unknown keys and special characters left in decoded custom fields.
+5. Reject repeated keys, unknown keys and `&`, `=`, `%` or `+` left in decoded custom fields, after the signature has been verified.
 
 ## 4. Registration
 
@@ -30,7 +30,8 @@ The bare callback URL was registered with no query string. The console's Verify 
 
 | Check | Result |
 |---|---|
-| Signed callback with encoded JSON custom data and a raw `+` | Accepted and granted |
+| Signed callback with percent-encoded JSON custom data | Accepted and granted |
+| Signed callback with a raw `+` inside custom data (signature valid over the literal `+`) | 400, no grant |
 | Signature computed over the raw encoded query | Refused |
 | Tampered signature | 400, no grant |
 | Console probe (signed, no payload) | 200, no grant |
