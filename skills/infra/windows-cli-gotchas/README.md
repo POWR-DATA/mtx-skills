@@ -15,6 +15,7 @@ Collects the shell-mechanics rules that make `az`, `gh`, `git`, `supabase`, `cur
 - An agent sees a trailing `claude-XXXX-cwd: No such file or directory` and exit 1
 - A round-trip edit turns em dashes into `â€”`, or a live page looks corrupted after a clean deploy
 - A PowerShell function's return value contains its printed output, or a piped test run reports the wrong exit status
+- `sed -i` in Git Bash leaves files modified even though the only change is CRLF to LF
 - A server dies with `0xC0000142`, a headless probe never returns, or a secret needs to reach a script without landing in history
 
 ## Example use cases
@@ -25,6 +26,7 @@ Collects the shell-mechanics rules that make `az`, `gh`, `git`, `supabase`, `cur
 - Wait for a deploy with `gh run list --commit <full-sha>` and `gh run watch --exit-status` before curling a new file
 - Choose the right shell for each tool in a mixed PowerShell/Git Bash agent session
 - Fix a commit subject that carries an invisible BOM character from `Set-Content -Encoding utf8`
+- Restore files that `sed -i` in Git Bash rewrote from CRLF to LF, using `git diff --ignore-cr-at-eol`
 
 ## Files in this folder
 
