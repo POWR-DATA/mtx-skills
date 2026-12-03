@@ -113,6 +113,8 @@ Skills are written in Markdown and are designed to be copied into AI tools, refe
 | [Resend Email Sending](skills/app/resend-email-sending/) | Operate Resend as an application's email provider — API key and domain scoping, marketing vs transactional stream separation, Svix-signed delivery webhooks with suppression |
 | [Supabase Postgres Guardrails](skills/app/supabase-postgres-guardrails/) | Write Supabase Postgres functions, RPCs and triggers that are safe to expose — explicit EXECUTE grants, null-safe ownership checks, server-side trust and location masking, concurrency guards, PostgREST error codes, and real SQL tests in CI |
 | [Supabase Migration Promotion](skills/app/supabase-migration-promotion/) | Move Supabase schema changes between dev and production safely — checking what each project actually runs, promoting single migrations through the Management API, re-runnable migrations and rollbacks, and live function definitions as the base |
+| [Rewarded Ads](skills/app/rewarded-ads/) | Add rewarded ads with working consent and server-side verification: the consent message that only shows in builds shipping the ads SDK, signature checks over the decoded callback query, the console's Verify URL probe, and per-day caps in local market time |
+| [Android Emulator Smoke CI](skills/app/android-emulator-smoke-ci/) | Run Maestro smoke tests on a hosted Android emulator in CI: a retrying emulator install, whole-node selectors, clearing cached signed-in state, and honest evidence for audio and harness failures |
 
 ### Web skills
 

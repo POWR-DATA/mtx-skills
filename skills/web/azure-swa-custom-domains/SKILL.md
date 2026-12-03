@@ -2,7 +2,7 @@
 name: azure-swa-custom-domains
 description: Bind and troubleshoot custom domains on Azure Static Web Apps — DNS records, apex and subdomain validation, www canonicalisation, managed TLS, cutover, and wedged-domain recovery
 author: PowerData
-version: 1.1.0
+version: 1.2.0
 license: MIT
 ---
 
@@ -45,6 +45,7 @@ Partial inputs are fine — ask only for what is missing.
 - **Never let automation register or delete a hostname inside a fragile platform loop.** The community workaround for a wedged domain (delete the CNAME at the registrar, wait 30–60 minutes, re-issue the delete) cleared the stuck record once — but an automated watcher immediately re-registered the hostname into empty DNS and re-wedged it, and the second attempt never cleared. After changing or deleting a DNS record, budget a full old-TTL soak (60 minutes seen, negative caching included) before a single *manual* registration attempt; watchers observe and report, a human performs the mutating step.
 - **SWA Free tier appears to cap custom domains at 2 per app** (apex + www consumed both); verify the current limit before planning more subdomains, and plan additional subdomains as separate SWA resources rather than extra domains on the same app.
 - **Write a validation script that checks DNS, HTTPS, and redirect behaviour on every hostname**, and run it after every deployment or DNS change.
+- **Redirecting a host breaks app-link verification for it.** Apple and Google verifiers do not follow redirects, so a `www` host that is redirected to the apex but still declared as an app-link host in the app config fails verification. Apex links keep working, but on Android 11 and below one failed host may switch off verification for every declared host, so remove the redirected host from the app config in the next native build or leave it unredirected.
 
 ## Process
 
@@ -77,6 +78,7 @@ Partial inputs are fine — ask only for what is missing.
 - [ ] Validation script runs clean on all hostnames
 - [ ] Wedged-hostname signals (Failed add, stuck Deleting, "invalid status 'OK'") recognised — verified with `hostname list`, escape route named
 - [ ] No automation registers/deletes hostnames during DNS soaks; Free-tier 2-domain cap checked before planning subdomains
+- [ ] Any host that now redirects is removed from the app's declared app-link hosts, or left unredirected
 
 ## Avoid
 

@@ -2,7 +2,7 @@
 name: supabase-edge-functions
 description: Write, deploy, secure, and debug Supabase Edge Functions — Deno import constraints, CLI auth, gateway JWT, CORS and shared secrets, monitored pg_cron jobs, LLM provider integration, and cache invalidation
 author: PowerData
-version: 1.6.0
+version: 1.7.0
 license: MIT
 ---
 
@@ -47,6 +47,7 @@ When writing a new Supabase Edge Function or debugging a deployment, error, or d
 - **Schedule server-side invocation with `pg_cron` + `pg_net` + a Vault secret.** A `pg_cron` job calls a `dispatch_*()` SQL function that fires due rows at the edge function via `pg_net`, authenticated with a Vault secret (`vault.create_secret`) that must equal the function's env-var secret. Because that bearer is not a JWT, the target function needs `verify_jwt = false`. Verify delivery by checking `net._http_response` for a `200`.
 - **Give every scheduled job a heartbeat and a staleness alert.** Jobs fired by `pg_cron` through `pg_net` fail silently, so have each run write a heartbeat and a separate daily job alert when it is stale. The checker must tell "could not read the record" (retry, then report the error) apart from "never ran" and "stale" — a failed read reported as "last ran never" caused a false production alert. Record every admin alert in the audit table (subject and outcome, never body or addresses).
 - **For account deletion, verify the JWT then use the service role — and de-identify rather than hard-delete.** In the function, verify the caller JWT, then call `auth.admin.deleteUser` (service role), which cascades `public.users` via its FK. To retain non-identifying activity, first snapshot coarse stats to an archive table keyed by the user's UUID; an `event_log` with no FK to `auth.users` survives keyed by UUID, so retained activity stays linkable without PII.
+- **Never hard-code a function URL inside a database function or trigger.** A database function that calls an edge function by a fixed URL sends dev rows to the production function, so dev tests fire production emails. Store the functions base URL per environment in a config table, accept only the known dev and production origins, fall back to production when the value is missing or unrecognised, and seed the dev value only when the database identifies itself as dev.
 
 ## Process
 
@@ -84,6 +85,7 @@ When writing a new Supabase Edge Function or debugging a deployment, error, or d
 - [ ] Scheduled functions use `pg_cron` + `pg_net` with a Vault secret matching the function's env-var secret
 - [ ] Each scheduled job writes a heartbeat; the daily staleness check separates read failure, never ran, and stale; admin alerts are audited
 - [ ] Account-deletion functions verify the JWT, use the service role, and de-identify retained activity by UUID
+- [ ] Database-side calls to functions read a per-environment base URL from config, restricted to known origins
 
 ## Avoid
 

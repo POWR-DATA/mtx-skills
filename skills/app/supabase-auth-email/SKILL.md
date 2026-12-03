@@ -2,7 +2,7 @@
 name: supabase-auth-email
 description: Configure Supabase transactional auth email — custom SMTP, branded templates via the Management API, and reliable confirm/reset flows
 author: PowerData
-version: 1.4.0
+version: 1.5.0
 license: MIT
 ---
 
@@ -52,6 +52,7 @@ When setting up or debugging Supabase auth emails: sign-up confirmation, passwor
 - **From PowerShell 5.1, send the Management API body as UTF-8 bytes.** The default string encoding is Latin-1, which mangles UTF-8 and returns 400 errors. Encode the JSON with `[System.Text.Encoding]::UTF8.GetBytes($json)` and read template files with `[System.IO.File]::ReadAllText($path,[Text.Encoding]::UTF8)`. See *reference.md*.
 - **Create demo and video accounts on a subdomain you control.** Never a made-up Gmail address (a real person receives the confirmation and any later reset) and never `example.com`, which fails at sign-up with "Error sending confirmation email" once custom SMTP is configured. Use `demo.<your-domain>`, then confirm the account server-side by setting `auth.users.email_confirmed_at` and `email_verified: true` in the email identity's `identity_data` — scoped to an allow-listed address that is still unconfirmed and was created in the last 24 hours, so the email-confirmed audit trigger still fires.
 - **Leaked-password protection rejects famous quotes.** With it enabled, plain-form quotes are in the breach corpus and fail at sign-up ("ThereIsNoSpoon" had 193 hits, "FollowTheWhiteRabbit" 124). Check any demo password against the Have I Been Pwned range API first — k-anonymity means only the first five SHA-1 characters leave the machine — and expect hyphenated variants with a number ("There-Is-No-Spoon-1999") to return zero hits.
+- **Catch typo domains before sign-up.** Auth refuses addresses whose domain has no mail exchanger with `email_address_invalid`, and phone keyboards often suggest a typo TLD such as `.coms`, so the user sees a vague failure. Add a common-domain typo check with a tap-to-fix "Did you mean" suggestion (without blocking unknown domains), make sure the field shows the full address, and map the code to plain wording that points at the spelling after the @.
 
 ## Process
 
@@ -95,6 +96,7 @@ When setting up or debugging Supabase auth emails: sign-up confirmation, passwor
 - [ ] Sign-up/reset tested; `auth_logs` checked on any HTTP 500
 - [ ] Demo/video accounts use `demo.<your-domain>` addresses, never invented Gmail or `example.com`
 - [ ] Demo passwords checked against the HIBP range API before being filmed or handed out
+- [ ] Sign-up shows a typo-domain suggestion and a plain `email_address_invalid` message, with the full address visible
 
 ## Avoid
 

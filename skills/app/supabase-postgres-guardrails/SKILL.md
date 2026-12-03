@@ -2,7 +2,7 @@
 name: supabase-postgres-guardrails
 description: Write Supabase Postgres functions, RPCs and triggers that are safe to expose — explicit EXECUTE grants, null-safe ownership checks, server-side trust and location masking, concurrency guards, PostgREST error codes, and real SQL tests in CI
 author: PowerData
-version: 1.0.0
+version: 1.1.0
 license: MIT
 ---
 
@@ -41,6 +41,7 @@ Partial inputs are acceptable — read what the migrations folder shows and stat
 - **Normalise both sides before a trigger decides a text field changed.** Compare `nullif(btrim(new.x), '') is distinct from nullif(btrim(old.x), '')`. A client that saves `''` as null otherwise fires the "changed" branch — which would have silently cleared a verified flag on an unrelated profile save.
 - **Sync two tables with triggers that write only when out of step.** Two AFTER triggers keep two tables in step without looping if each side writes only when the other is not already in step (`where <flag>` on the update, `on conflict do nothing` on the insert). `on conflict do nothing` with no target also covers an expression unique index such as `lower(email)`. To hold a value instead of failing the whole write (an onboarding insert, say), use a BEFORE trigger that overrides `NEW` rather than raising.
 - **Raise user-facing refusals as P0001.** Through PostgREST, P0001 maps to HTTP 400 with the message passed through, so the client can show it; an exception raised with SQLSTATE P0002 surfaced as HTTP 500.
+- **Daily limits count committed rows, not attempts.** A limit that counts attempts locks users out after failed or refused tries (a tester hit a five-a-day cap after about three real saves). Count only saved rows, clear test counts on dev before phone testing, and make any dev stub of an external check (such as an address lookup) pass valid input, because a stub that refuses everything makes every pick look broken.
 
 ## Process
 
@@ -79,6 +80,7 @@ Partial inputs are acceptable — read what the migrations folder shows and stat
 - [ ] Sync triggers write only when out of step; held values use a BEFORE trigger that overrides `NEW`
 - [ ] User-facing refusals raise P0001, never P0002
 - [ ] pgTAP tests run the migrations and call functions as anon and as another user, in CI on every PR
+- [ ] Per-day limits count only committed rows, and dev stubs of external checks accept valid input
 
 ## Avoid
 

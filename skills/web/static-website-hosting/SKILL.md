@@ -2,7 +2,7 @@
 name: static-website-hosting
 description: Provision and deploy a static website on Azure Static Web Apps with Bicep IaC, GitHub Actions CI/CD, deploy tokens, region choice, and multi-site layouts
 author: PowerData
-version: 2.4.0
+version: 2.5.0
 license: MIT
 ---
 
@@ -56,6 +56,7 @@ Provide as many of the following as available. Partial inputs are acceptable —
 - **Hold a go-live change on its PR branch and publish it deliberately.** Add a final publish-prep commit (visible "Last updated" dates and sitemap `lastmod` set to the publish date) before `gh pr ready` and `gh pr merge --merge --delete-branch`. Verify by polling `gh run list --json headSha,status,conclusion` for the merge sha (`gh run watch` once hung past ten minutes), then fetch each changed page with a cache-buster until the new strings appear. See *Publishing a held change* in `reference.md`.
 - **A green workflow run is not proof a change is live on prod.** When the deploy workflow is bound only to the dev Static Web App and prod is promoted by a separate manual script, merging to `main` never reaches prod and prod can silently lag for weeks. Verify by fetching the live site, following every code-split chunk the entry file references, and grepping for a marker string — and note that URLs built from template literals never appear as one string in a minified bundle, so search for the fragments.
 - **Pass production build variables to the build process only, never to your shell.** Vite lets process environment variables override the committed `.env.production`, so a prod build is done by exporting the prod `VITE_*` values — but in PowerShell `$env:` persists for the rest of the terminal session, so the next `npm run dev` silently talks to the production backend. Set them for a child process and restore the caller's values in a `finally` block, and add a dev-server guard that refuses to start when it sees the production URL.
+- **Pass the same `--api-location` on every deploy, including web-only ones.** A `swa deploy` that omits it unlinks the Static Web App's managed API, so every `/api/*` route starts returning 500 "Backend call failure" while the secrets and code are unchanged. After each deploy, call one API route and assert its normal status (for example a 401 when unauthenticated).
 
 ## Process
 
@@ -120,6 +121,7 @@ The AI should produce:
 - [ ] PR staging links shared with a warning that forms on them write to the production backend
 - [ ] Live-site verification done by polling `gh run list` for the sha, then fetching changed pages with a cache-buster and grepping chunks for a marker — not by a green workflow run; held changes carry a publish-prep commit (dates, sitemap `lastmod`)
 - [ ] Prod build variables scoped to the build child process and restored afterwards; dev server guards against the production URL
+- [ ] Every deploy, including web-only ones, passes the API location, and one API route is called afterwards to confirm its normal status
 
 ## Avoid
 

@@ -2,7 +2,7 @@
 name: branded-link-qr-service
 description: Build a permanent branded short-link and QR code service on a static host — 302 indirection, a source-controlled link registry, generated redirect config with CI drift checks, and validated QR generation
 author: PowerData
-version: 1.3.0
+version: 1.4.0
 license: MIT
 ---
 
@@ -51,6 +51,7 @@ Partial inputs are fine — infer sensible defaults and state them.
 - **Roll a redirect-config change through a pinned revision, not in place.** Diff the live secret against the committed Caddyfile, `caddy validate` it and run it locally testing every route, then switch to Multiple revision mode and pin 100% traffic to the current revision before PATCHing in a new one. Secrets are app-level, so an old revision re-reads the new secret on its next cold start — the pre-validation, not the old revision, is what actually protects rollback. See *Zero-downtime ACA rollout* in [`reference.md`](reference.md).
 - **After returning to Single revision mode, Container Apps deactivates the old revision itself** within about a minute, so an explicit `revision deactivate` straight after returns `RevisionAlreadyInRequestedState`. That is harmless — check `revision list --all` rather than treating the error as a failure.
 - **Decode generated QR artwork independently, with a control.** Decode the PNG with a separate library (`jsqr` plus `pngjs` in Node), assert it equals the exact encoded URL, and decode an existing known-good code alongside it as a control. Then follow the full chain on production from the decoded URL through the 302 to the landing page, rather than trusting the generator's input.
+- **A code missing from the registry fails silently, and an installed app can bypass the redirect.** A short code that is not in the redirect registry falls back to the homepage and still returns 200, so printed and social codes look fine while sending people to the wrong place; check every live code with a no-follow request and assert a non-homepage target. On Android with the app installed, any path under a declared app-link prefix opens the app at its default screen and skips the web redirect, so such links need in-app handling or a path outside the prefix.
 
 ## Process
 
@@ -95,6 +96,7 @@ Partial inputs are fine — infer sensible defaults and state them.
 - [ ] New revision tested on its own FQDN before traffic shifts; live domain tested twice after
 - [ ] QR artwork decoded independently against a control and the production chain followed end to end
 - [ ] Any QR-carrying profile variant is a public unlisted `noindex` page, not a blocked one
+- [ ] Every live code is checked with a no-follow request and resolves to a non-homepage target, and app-link prefixes do not swallow short-link paths
 
 ## Avoid
 
