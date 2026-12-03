@@ -91,6 +91,7 @@ Skills are written in Markdown and are designed to be copied into AI tools, refe
 | [Data Pipeline Designer](skills/data/data-pipeline-designer/) | Design high-level data pipelines for source-to-target data flows |
 | [Geospatial Source Database](skills/data/geospatial-source-database/) | Work with geospatial data sources (PostGIS, SQL Server, Natural Earth) and handle data-specific quirks |
 | [Excel Power Query Postgres](skills/data/excel-power-query-postgres/) | Connect Excel Power Query to PostgreSQL (including Supabase) — the Npgsql driver that works, credential caching and sharing, first-load refresh, and COM-automation traps |
+| [Fabric Pipelines as Code](skills/data/fabric-pipelines-as-code/) | Author Microsoft Fabric pipelines as code: UI activity-name rules, failure alerting that keeps a run Failed, UI-only Outlook connections, child-run monitoring, parameterless schedules, long-running getDefinition, Spark session sharing, SQL endpoint refresh before dbt, and typeless bronze JSON |
 
 ### App skills
 

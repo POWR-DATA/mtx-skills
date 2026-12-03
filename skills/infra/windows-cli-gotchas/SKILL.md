@@ -1,8 +1,8 @@
 ---
 name: windows-cli-gotchas
-description: Run native CLIs reliably from PowerShell 5.1 and Git Bash on Windows — quoting, encoding, JSON payloads, stderr and exit codes, MSYS path mangling, and which shell to use for which tool
+description: Run native CLIs reliably from PowerShell 5.1 and Git Bash on Windows — quoting, encoding, JSON payloads, stderr and exit codes, MSYS path mangling, which shell to use for which tool, and Git Bash sed line-ending rewrites
 author: PowerData
-version: 1.4.0
+version: 1.5.0
 license: MIT
 ---
 
@@ -47,6 +47,7 @@ Any time `az`, `gh`, `git`, `supabase`, `curl.exe`, `python`, `msedge`, or `npx`
 - **Always read-modify-write text with explicit UTF-8.** In PowerShell 5.1 `Get-Content -Raw` reads UTF-8 files as ANSI, so writing back with `Set-Content -Encoding utf8` double-encodes every non-ASCII character (an em dash becomes `â€”`, © becomes `Â©`) and a naive em-dash check then reports zero. Use `[System.IO.File]::ReadAllText($p,[Text.Encoding]::UTF8)` and `WriteAllText($p,$c,(New-Object Text.UTF8Encoding($false)))`. See *UTF-8 read-modify-write* in [`reference.md`](reference.md).
 - **`[Text.Encoding]::Latin1` does not exist in PowerShell 5.1** — use `[Text.Encoding]::GetEncoding(28591)`.
 - **Match the file's existing newline style.** Inserting a line built with `` "`r`n" `` into a file that otherwise uses LF leaves a single CRLF line, which later surfaces as an unexplained whitespace-only diff on a line nobody meant to touch. Detect the file's style and reuse it; confirm an odd diff line is only line endings with `git diff -w`.
+- **`sed -i` in Git Bash rewrites CRLF files with LF.** Files with no real edit then show as modified. Before committing, compare `git diff --numstat` with `git status`, and restore files where `git diff --ignore-cr-at-eol` is empty.
 
 **Output, exit codes and verification**
 
@@ -79,7 +80,7 @@ Any time `az`, `gh`, `git`, `supabase`, `curl.exe`, `python`, `msedge`, or `npx`
 1. **Pick the shell for the tool** — PowerShell for supabase/node/npx/az and any browser executable; Git Bash for git (with `-C "C:/..."`); gh in whichever has it on PATH.
 2. **Write paths Windows-style and long-form** — never MSYS `/c/...` to a native exe, never 8.3 short paths, forward slashes or raw strings in Python; add `MSYS_NO_PATHCONV=1` when an argument really does start with `/`.
 3. **Quote deliberately** — `"${var}:"`; no backslash escapes; anything carrying embedded double quotes (messages, JSON, KQL, ETags) in files, not inline; `--json` + `ConvertFrom-Json` rather than `--jq`; `--url-parameters` rather than `&` in an `az` URI; edit lists as typed objects, validated before a single write.
-4. **Handle text as UTF-8 explicitly** — `ReadAllText`/`WriteAllText` with no BOM, `GetEncoding(28591)` for Latin-1, and reuse the file's newline style.
+4. **Handle text as UTF-8 explicitly** — `ReadAllText`/`WriteAllText` with no BOM, `GetEncoding(28591)` for Latin-1, and reuse the file's newline style. After `sed -i` in Git Bash, restore files whose only change is CRLF to LF (`git diff --ignore-cr-at-eol` is empty).
 5. **Never `2>&1` a native command in 5.1**, never trust a piped exit status, never cap a long-running command with `Select-Object -First`, use `Write-Host` inside functions, and count lines with `ReadAllLines`.
 6. **Judge success by output** — ignore the `claude-XXXX-cwd` trailer; read raw bytes before believing mojibake; confirm state with a `show`/`list`, including before retrying a wrapper that stopped on stderr.
 7. **Put anything long in a file** — scripts, commit messages, JSON bodies — and run or reference the file.
@@ -100,6 +101,7 @@ Any time `az`, `gh`, `git`, `supabase`, `curl.exe`, `python`, `msedge`, or `npx`
 - [ ] `gh` output shaped with `--json` + `ConvertFrom-Json`, not `--jq`; `az` query strings passed with `--url-parameters`; Node calls `az` with `shell: true` or as `az.cmd`
 - [ ] Multi-edit scripts use a typed edit list, every `Old` matched exactly once before a single write
 - [ ] Text read and written with explicit UTF-8; file newline style preserved
+- [ ] After `sed -i` in Git Bash, files whose `git diff --ignore-cr-at-eol` is empty are restored before commit
 - [ ] No `2>&1` on native commands; no piped exit status trusted; no long-running command piped into `Select-Object -First`; `Write-Host` used inside functions
 - [ ] Line counts from `[IO.File]::ReadAllLines(path).Length`; no helper named after a built-in alias such as `R`
 - [ ] Real outcome checked before retrying a wrapper that aborted on stderr
@@ -114,6 +116,7 @@ Any time `az`, `gh`, `git`, `supabase`, `curl.exe`, `python`, `msedge`, or `npx`
 - MSYS `/c/...` paths, 8.3 short paths (to native exes, in comparisons or file URLs), or unescaped `\U`/`\a` Windows paths in Python
 - Nested array literals as edit lists, or a helper that rewrites the file after every attempted edit
 - `Set-Content -Encoding utf8` for a round-trip edit, or `Get-Content -Raw` on a UTF-8 file
+- `sed -i` in Git Bash on a CRLF file without checking for a line-ending-only diff
 - `2>&1` on `az`/`supabase`/`curl` in PowerShell 5.1 and then trusting `$?`, or re-running a wrapper that stopped on stderr notices without checking what it already did
 - Piping a test or build command into `tail`/`head` and reading the pipeline's exit status, or a long-running watch into `Select-Object -First`
 - `Write-Output` inside a function whose return value is captured, assigning to `$home`, or naming a function `R`
