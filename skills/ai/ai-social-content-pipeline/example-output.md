@@ -62,3 +62,5 @@ Renderer change: the 70% full-frame darkening is replaced by a rounded panel beh
 - Reconciliation at every top-up: compare the tracker's total against the provider balance and write the delta as a correction entry — this is what would have surfaced the $6 vs $1.93 gap on day two.
 - Provider auto-reload enabled at a $10 floor so the daily job cannot stall on credit.
 - Forward budget: ~$0.60/post × 21 posts/month ≈ **$13/month**.
+- Preflight: the run confirms the text and image models are both reachable before the draft stage, and two consecutive failed runs raise an alert, separate from the low-credit alert.
+- Review point set for eight weeks out: compare cost per post with follower change, and cut frequency rather than add posts if followers are flat.

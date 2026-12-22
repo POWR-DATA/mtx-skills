@@ -65,10 +65,82 @@ To mask hidden paths as the branded 404 page instead (a bare `statusCode` + `rew
 }
 ```
 
-## Null-guarded shared script + cache-bust
+## Hub page beside its folder
+
+`products.html` next to a `products/` folder of sub-pages: pin the hub and each sub-page explicitly.
+
+```json
+{ "route": "/products",             "rewrite": "/products.html" },
+{ "route": "/products.html",        "redirect": "/products", "statusCode": 301 },
+{ "route": "/products/widget",      "rewrite": "/products/widget.html" },
+{ "route": "/products/widget.html", "redirect": "/products/widget", "statusCode": 301 }
+```
+
+List one form per path (`/products` or `/products/`, never both: duplicate route, failed deploy), and put specific routes above any wildcard that would also match them.
+
+## Retiring a legacy landing page
+
+```json
+{ "route": "/apps/x",                "redirect": "/new-page", "statusCode": 301 },
+{ "route": "/apps/x/index.html",     "redirect": "/new-page", "statusCode": 301 },
+{ "route": "/apps/x/reset-password", "rewrite": "/apps/x/reset-password.html" }
+```
+
+Routes match exactly, so the child auth route (and emailed auth links) keep working.
+
+## Real 404 instead of a fallback
+
+```json
+{
+  "responseOverrides": { "404": { "rewrite": "/404.html", "statusCode": 404 } }
+}
+```
+
+Remove the `navigationFallback` block, then re-check dynamic routes, rewrites, short links and API paths. Verify: `curl -sI https://<host>/no-such-page` returns `404`, not `200`.
+
+## Required root file build check
+
+```python
+# run after the web export; point BASE at the live site to reuse it post-deploy
+body = open("dist/ads.txt").read().strip()               # fails if missing
+assert body == EXPECTED_ADS_TXT, "ads.txt body changed"
+cfg = json.load(open("dist/staticwebapp.config.json"))
+assert "/ads.txt" in cfg["navigationFallback"]["exclude"]   # if a fallback is still in use
+assert cfg["mimeTypes"][".txt"] == "text/plain"
+```
+
+## Config-aware local preview
+
+A plain static server ignores `staticwebapp.config.json`. A short stand-in applies its routes:
+
+```python
+cfg = json.load(open("staticwebapp.config.json"))
+routes = {r["route"]: r for r in cfg["routes"] if "*" not in r["route"]}
+# in do_GET: r = routes.get(path); 301/302 with Location for "redirect", serve the file for "rewrite"
+```
+
+Preview URL for a private repo when no PR comment appears: `gh run view <run-id> --log | grep azurestaticapps.net`.
+
+## Outbound link attribution
+
+`Referrer-Policy: same-origin` sends no referrer cross-origin, so tag outbound links (approval first, it is click tracking):
+
+```html
+<a href="https://<product-site>/?utm_source=<company-site>&utm_medium=referral">…</a>
+<a href="https://play.google.com/store/apps/details?id=<app-id>&referrer=utm_source%3D<company-site>">…</a>
+```
+
+## Cache-busting and null-guarded shared script
 
 ```html
 <script src="/scripts.js?v=3"></script>   <!-- bump ?v= whenever cached behaviour would break -->
+```
+
+With a page generator, stamp a content hash instead so changed assets get a new URL automatically:
+
+```python
+h = hashlib.sha256(open("styles.css", "rb").read()).hexdigest()[:8]
+html = html.replace('href="/styles.css"', f'href="/styles.css?v={h}"')
 ```
 
 ```js

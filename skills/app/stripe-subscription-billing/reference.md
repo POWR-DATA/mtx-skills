@@ -99,7 +99,12 @@ begin
 end $$;
 ```
 
-Call it from every path that adds usage — invite create, invite accept, over-limit refresh. Prove it by firing 12 claims in parallel against a cap of 3: exactly 3 must win.
+Call it from every path that adds usage — invite create, invite accept, over-limit refresh. Prove it by firing 12 claims in parallel against a cap of 3: exactly 3 must win. Clear the rate-limit rows (or exempt the test client) first, or an IP rate limiter in front of the endpoint refuses the requests and the test proves nothing. A clean run looks like:
+
+| Check | Expected |
+|---|---|
+| Responses | 3 successes, the rest 409 conflicts from the locking function (none from the limiter) |
+| Database | exactly 3 live activations |
 
 ## Complimentary access
 
@@ -165,3 +170,12 @@ Under A$1,000 the GST-inclusive statement is the permitted form. Invoices issued
 |---|---|
 | Plan switching | off, in test and live — a switch there bypasses the app's limit checks |
 | Public business details | brand name, support email and URL, privacy and terms URLs — the "Return to …" link and headings use the public business name |
+| Login link | `billing.stripe.com/p/login/<id>`, taken as pasted text, never transcribed from a screenshot |
+
+## Receipt email domain
+
+| Step | Check |
+|---|---|
+| Verify the domain's DNS records | domain verified, but receipts still use Stripe's default sender |
+| "Start sending emails from <domain>" | domain status shows as "Sending" |
+| Send a real receipt | its From address uses the custom domain |

@@ -10,7 +10,7 @@ Northwind Analytics has two custom domains on one Microsoft 365 tenant: `example
 
 **Domains and DNS hosts:**
 - `example.com` — DNS at Cloudflare
-- `example.com.au` — DNS at VentraIP (registrar), web hosted on Azure
+- `example.com.au` — DNS at the registrar, web hosted on Azure
 
 **Current records (both domains):** MX → `<domain-dashed>.mail.protection.outlook.com`; SPF `v=spf1 include:spf.protection.outlook.com -all`; no `_domainkey` CNAMEs; no `_dmarc`
 

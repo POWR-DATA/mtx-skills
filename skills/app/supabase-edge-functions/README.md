@@ -14,6 +14,7 @@ Covers the authoring and operational concerns of Supabase Edge Functions running
 - A web call fails the CORS preflight, or a webhook/cron function needs its own secret check
 - Scheduling a function with `pg_cron` and alerting when a run goes missing
 - Investigating why the client keeps showing stale or incorrect data after a function fix
+- Deploying safely when the live version came from another branch, or the CLI refuses non-interactive mutations
 
 ## Example use cases
 

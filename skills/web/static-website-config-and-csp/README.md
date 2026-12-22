@@ -15,13 +15,14 @@ Covers everything that happens to a static site *after* it is provisioned and de
 - A `.vcf`, `apple-app-site-association`, or `sitemap.xml` is served with the wrong content type
 - Reusing another site's icons or images on a site with `img-src 'self'` — copy the files in rather than hotlinking
 - A fixed set of pricing cards wraps with one orphaned card, or a phone screenshot of the live site shows a blocked frame
+- Unknown paths return 200 with the home page (a soft 404), or a required root file such as `ads.txt` is missing in production
 
 ## Example use cases
 
 - Move a CSP from Report-Only to enforced after externalising inline scripts and handlers, rather than maintaining `sha256-` hashes
 - Hide `docs/*` and root-level `.md` files with 404 routes and prove it live
 - Reorganise `/reset-password.html` into `/account/` with 302s, a folder rewrite and root-absolute assets
-- Add per-asset cache headers and a `?v=` bump so a JS change actually reaches users
+- Add per-asset cache headers and a `?v=` bump (or a generator-stamped content hash) so a JS change actually reaches users
 - Copy another site's icons into `/assets/` and reference them same-origin instead of hotlinking under `img-src 'self'`
 
 ## Files in this folder
@@ -32,7 +33,7 @@ Covers everything that happens to a static site *after* it is provisioned and de
 | `README.md` | This file |
 | `example-input.md` | Example input for this skill |
 | `example-output.md` | Example output produced by this skill |
-| `reference.md` | Load-on-demand excerpts — ordered route block, per-route CSP for an auth page, null-guarded script + cache-bust, fixed card grid breakpoints |
+| `reference.md` | Load-on-demand excerpts — ordered route block, per-route CSP for an auth page, hub-page and legacy-page routes, real 404 override, root-file build check, config-aware local preview, outbound link attribution, content-hash cache-busting, fixed card grid breakpoints |
 
 ## How to use
 

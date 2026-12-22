@@ -2,7 +2,7 @@
 name: stripe-subscription-billing
 description: Run subscription billing against Stripe from a database plan catalogue — idempotent per-environment price setup, webhook mirroring, guarded Checkout and upgrades, race-safe plan limits, complimentary access and how it ends, failed-payment suspension, Australian tax invoices, and Customer Portal settings
 author: PowerData
-version: 1.1.0
+version: 1.2.0
 license: MIT
 ---
 
@@ -42,7 +42,7 @@ Partial inputs are acceptable — state assumptions for the rest.
 - **Mirror Stripe from webhooks, with three guards.** Take the plan from the subscription's price in the webhook — except while a complimentary free window is trialing, when it stays locked to the comp plan; otherwise a customer who picks a bigger plan gets it free until the trial ends. Mirror Stripe's live status behind an ordering marker instead of hard-coding `past_due`, because the final `invoice.payment_failed` can arrive after `customer.subscription.deleted`. Allow a few days' tolerance past the period end, or entitlement drops between renewal and its webhook. See *Webhook mirror* in [`reference.md`](reference.md).
 - **Guard Checkout and plan changes against Stripe's live state, never the local mirror.** Before opening any subscription Checkout, refuse a customer Stripe already bills and expire their other open Checkout sessions, or two tabs produce two subscriptions. Before a plan change, read the live subscription's `discount` and `cancel_at_period_end`. Offer a Free tier only to accounts with no billing history, or a cancelled payer re-runs onboarding onto Free and keeps everything for $0.
 - **Upgrade with `payment_behavior: 'error_if_incomplete'`, and catch `requires_action` separately.** A declined card is refused cleanly with the plan unchanged, but a card needing 3D Secure is refused too, so it needs its own path. Test declines with card `4000 0000 0000 0341`, which attaches successfully and then fails every charge (`…0002` fails at attach), on an account with no proration credit: a prior downgrade's credit netted the next upgrade invoice to $0, so the bad card was never charged.
-- **Enforce seat or linked-user limits as check-and-write in one SQL function.** It takes the customer's subscription row lock (`SELECT ... FOR UPDATE`), counts pending invitations as well as connections, and is shared by every path that adds usage — invite create, invite accept, over-limit refresh. Prove it with parallel requests: 12 simultaneous claims against a cap of 3 produced exactly 3 wins. See *Plan-limit function* in [`reference.md`](reference.md).
+- **Enforce seat or linked-user limits as check-and-write in one SQL function.** It takes the customer's subscription row lock (`SELECT ... FOR UPDATE`), counts pending invitations as well as connections, and is shared by every path that adds usage — invite create, invite accept, over-limit refresh. Prove it with parallel requests: 12 simultaneous claims against a cap of 3 produced exactly 3 wins. Clear the rate-limit rows (or exempt the test client) first: an IP rate limiter in front of the activation endpoint masked the proof, because requests were refused by the limiter, not the locking function, so the test proved nothing. Re-run cleanly it gave 3 successes and 5 conflicts (409) against a cap of 3, with exactly 3 live activations in the database. See *Plan-limit function* in [`reference.md`](reference.md).
 
 ### Complimentary access
 
@@ -56,7 +56,8 @@ Partial inputs are acceptable — state assumptions for the rest.
 
 - **Map each dunning stage to an access state, and word the terms to match.** Stripe retried a failed renewal for about two weeks (8 attempts), then cancelled the subscription. A workable mapping: full access with an overdue banner during the retries, then suspension behind a locked "overdue payment" screen with a restart button once Stripe cancels. On suspension, void the subscription's open invoices so nobody pays twice after restarting. Terms and FAQs should say "cancelled and access suspended until payment is made" and state the effect on any linked end users.
 - **Make every invoice a valid Australian tax invoice before the terms promise one.** For a GST-registered seller, set the AU ABN as the account's default tax ID (otherwise it is not printed in the invoice header), a default memo "Tax invoice. Total price includes GST." and a footer with the legal entity name and ABN; under A$1,000 the GST-inclusive statement is the permitted form. Invoices issued earlier keep their old layout, so confirm the settings are on before the terms say "each payment comes with a tax invoice". See *Australian tax invoices* in [`reference.md`](reference.md).
-- **Keep plan switching off in the Customer Portal, in test and live.** A switch there bypasses the app's limit checks. The portal's "Return to …" link and headings use the account's public business name, so set the public details (brand name, support email and URL, privacy and terms URLs) before launch.
+- **Keep plan switching off in the Customer Portal, in test and live.** A switch there bypasses the app's limit checks. The portal's "Return to …" link and headings use the account's public business name, so set the public details (brand name, support email and URL, privacy and terms URLs) before launch. Never transcribe a Customer Portal login link (or any key or link) from a screenshot: an agent misread two characters of a `billing.stripe.com/p/login/...` link, caught only because the owner pasted the real one. Ask for the value to be pasted as text.
+- **Verifying a custom email domain does not switch receipts to it.** After DNS verification a separate "Start sending emails from <domain>" step is required, and only then does the domain show as "Sending". Confirm that status, then check a real receipt's From address.
 
 ## Process
 
@@ -67,11 +68,11 @@ Partial inputs are acceptable — state assumptions for the rest.
 5. **Change a price** by editing `price_cents` and re-running the script, which creates a new Price and transfers the lookup key.
 6. **Wire the webhook mirror** — plan from the price (locked during a complimentary trial), live status behind an ordering marker, period-end tolerance.
 7. **Guard Checkout and plan changes** — refuse already-billed customers, expire their other open sessions, Free only without billing history, live `discount` and `cancel_at_period_end` checks, upgrades with `error_if_incomplete` and a `requires_action` branch.
-8. **Enforce plan limits** in one locking SQL function called from every usage path; prove it with parallel claims.
+8. **Enforce plan limits** in one locking SQL function called from every usage path; prove it with parallel claims after clearing rate-limit rows or exempting the test client.
 9. **Comp an account** — permanent: end the trial now and attach a forever 100%-off coupon; time-limited: pick one of the three mechanisms and schedule the 14-day notice email. Record who approved it.
 10. **Map the transitions** — dunning stages to access states, scheduled job plus read-side grace, Free on early cancellation of a card-backed window, markers cleared on every cancellation, open invoices voided on suspension; align the terms wording.
-11. **Configure account settings in each environment** — default tax ID, invoice memo and footer; Customer Portal with plan switching off and public details set.
-12. **Verify** — the displayed price matches the Stripe Price, a comped invoice is $0 and removing the coupon restores the amount at renewal, a declined upgrade leaves the plan unchanged, parallel claims never exceed the cap, and a new invoice shows the ABN and GST statement.
+11. **Configure account settings in each environment** — default tax ID, invoice memo and footer; Customer Portal with plan switching off and public details set; custom email domain verified and switched to "Sending". Take portal links and keys as pasted text, never from a screenshot.
+12. **Verify** — the displayed price matches the Stripe Price, a comped invoice is $0 and removing the coupon restores the amount at renewal, a declined upgrade leaves the plan unchanged, parallel claims never exceed the cap (with the rate limiter out of the way), a new invoice shows the ABN and GST statement, and a real receipt comes from the custom domain.
 
 ## Output format
 
@@ -99,12 +100,14 @@ Partial inputs are acceptable — state assumptions for the rest.
 - [ ] Checkout refuses already-billed customers and expires their other open sessions; Free offered only without billing history
 - [ ] Plan changes read the live `discount` and `cancel_at_period_end`
 - [ ] Upgrades use `error_if_incomplete` with a separate `requires_action` path; declines tested with `…0341` on an account with no proration credit
-- [ ] Usage limits enforced in one locking SQL function on every path, counting pending invitations; parallel test passes
+- [ ] Usage limits enforced in one locking SQL function on every path, counting pending invitations; parallel test passes with rate-limit rows cleared or the test client exempt, and the database count matches the cap
 - [ ] Every complimentary mechanism gets 14 days' notice by automatic email; notices deduplicated at second precision
 - [ ] Read-side entitlement holds until the scheduled job runs; every cancellation clears complimentary markers
 - [ ] Suspension voids open invoices; terms say "cancelled and access suspended until payment is made"
 - [ ] Invoices show the ABN as default tax ID, the GST memo and the legal-entity footer
 - [ ] Customer Portal plan switching off in test and live; public details set
+- [ ] Custom email domain shows as "Sending" and a real receipt's From address uses it
+- [ ] Portal login links and keys taken as pasted text, not read from a screenshot
 
 ## Avoid
 
@@ -123,6 +126,9 @@ Partial inputs are acceptable — state assumptions for the rest.
 - Ending a Stripe free period early without notice — it charges the card immediately
 - Comparing notice records against `trial_end` at millisecond precision — the email re-sends
 - Leaving plan switching on in the Customer Portal — it bypasses the app's limit checks
+- Running the parallel limit proof through an IP rate limiter; the limiter refuses the requests and the test proves nothing
+- Assuming a verified email domain is sending receipts before the separate "Start sending" step
+- Transcribing a portal link, key or other value from a screenshot
 
 ## Example usage
 

@@ -13,6 +13,7 @@ GitHub's `schedule` trigger is best-effort: slots get skipped and runs arrive la
 - A job fails demanding a credential it never uses
 - You want to approve or control runs from issue comments
 - The workflow commits state back to the repo and your pushes keep conflicting
+- An expired credential wrote a row of blanks, or failure alerts keep paging while the automation is paused
 
 ## Example use cases
 
@@ -29,7 +30,7 @@ GitHub's `schedule` trigger is best-effort: slots get skipped and runs arrive la
 | `README.md` | This file |
 | `example-input.md` | Example input for this skill |
 | `example-output.md` | Example output produced by this skill |
-| `reference.md` | Load-on-demand excerpts — dispatches API call and PAT scope, guard YAML, per-job secret validation, comment gating |
+| `reference.md` | Load-on-demand excerpts — dispatches API call and PAT scope, guard YAML, per-job secret validation, failing before a partial log, alerts only while live, comment gating |
 
 ## How to use
 

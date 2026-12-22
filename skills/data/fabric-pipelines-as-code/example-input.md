@@ -6,7 +6,7 @@ A team generates Microsoft Fabric data pipelines from environment files and depl
 
 ## Input provided
 
-**Deploy path:** fabric-cicd from a generated pipeline definition
+**Deploy path:** fabric-cicd from a generated pipeline definition, run by a CI service principal with workspace Contributor
 
 **Observed in testing:**
 

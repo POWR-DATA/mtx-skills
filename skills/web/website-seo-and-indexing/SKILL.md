@@ -1,8 +1,8 @@
 ---
 name: website-seo-and-indexing
-description: Prepare a static website for search engine indexing and submit it to Google Search Console
+description: Prepare a static website for search engine indexing, covering canonical tags, sitemap, robots.txt, structured data, Google Search Console and IndexNow submission, and a service-area Google Business Profile
 author: PowerData
-version: 1.8.0
+version: 1.9.0
 license: MIT
 ---
 
@@ -10,7 +10,7 @@ license: MIT
 
 ## Purpose
 
-Prepare a static website for search engine discovery and indexing by implementing the core technical SEO requirements — canonical URLs, sitemap, robots.txt, meta tags, and Google Search Console verification — so that pages are crawled correctly and appear in search results.
+Prepare a static website for search engine discovery and indexing by implementing the core technical SEO requirements — canonical URLs, sitemap, robots.txt, meta tags, structured data, and Google Search Console verification — so that pages are crawled correctly and appear in search results. Also covers IndexNow submission for Bing and a Google Business Profile for a service-area business.
 
 ## When to use
 
@@ -38,19 +38,24 @@ Provide as many of the following as available. Partial inputs are acceptable —
 - Use a **Domain property** in Google Search Console, not a URL-prefix property. A Domain property tracks all variants (http, https, www, apex) in a single view and requires a DNS TXT verification record.
 - Submit the sitemap in GSC after verification. Use the URL Inspection tool to check individual pages after submission. "Invalid sitemap address" when the URL is correct means you are inside the wrong property (check the property selector top-left) — a sitemap can only be submitted inside a property that covers its host, so create or switch to the Domain property for that domain first.
 - Domain-property verification is **per Google account** and anchored to DNS, so ownership survives account changes and a second account simply publishes its own TXT token alongside the first. Expect Google's own check to lag behind public DNS. See *Search Console ownership and verification* in [`reference.md`](reference.md).
-- `lastmod` dates in `sitemap.xml` should reflect actual content changes. Do not set future dates. Priority values (0.0–1.0) are relative — the homepage is typically 1.0.
+- `lastmod` dates in `sitemap.xml` should reflect actual content changes. Do not set future dates. Google ignores sitemap `priority` and `changefreq`, so keep only an accurate `lastmod`.
 - Avoid duplicate indexing by ensuring the non-canonical URL (apex, http) redirects to the canonical before Google crawls it. On Azure SWA, the apex → www redirect is automatic but takes 20–30 minutes to activate after domain validation.
 - GSC shows a robots.txt entry for every URL variant it has crawled. Only the canonical (HTTPS www) needs to return a valid response. A 404 on the HTTP non-www variant is harmless if the HTTPS www version shows "Fetched".
 - A GSC duplicate is usually internal links, not a missing canonical: audit the existing tag first, fix the `.html` links as well as the redirect, and check every page for the same pattern once you find one. See *Diagnosing a GSC duplicate* in `reference.md`.
 - OG image must use a solid background and be exactly 1200×630px and under 600KB. Transparent PNGs appear invisible or broken on social share cards — platforms render cards on varying backgrounds. WhatsApp in particular rejects oversized or transparent images. This failure only surfaces when a URL is actually shared, not during local testing.
 - `width` and `height` attributes on `<img>` elements serve aspect ratio reservation for CLS prevention, not display sizing. The browser uses them to pre-allocate space before the image loads. The ratio matters; exact pixel values do not need to match CSS dimensions.
+- **One `h1` per page.** Audit every page for multiple h1s: a hero carousel that uses an h1 per slide is a common culprit, so demote the slides after the first to h2 with a shared class that keeps the styling. Write titles keyword-first with the brand last, at most 60 characters and consistent with the h1, and descriptions of 140 to 160 characters.
+- **Structured data:** use `Organization` (logo, legalName, sameAs, email `contactPoint`, locality-only `address`, `areaServed`) plus `WebSite` in one `@graph` on the homepage, and `BreadcrumbList` with matching visible breadcrumbs on nested pages. Do not use `ProfessionalService` (deprecated on schema.org), the sitelinks search box (retired Nov 2024) or expect FAQ rich results (gone May 2026). See *Structured data* in `reference.md`.
 - In the Page indexing report, apex/http/non-canonical variants listed as "not indexed" ("Page with redirect", "Alternative page with proper canonical tag", "Duplicate without user-selected canonical") are canonicalisation working, not defects; the number to watch is indexed pages matching the sitemap. Do not press "Validate fix" on them — nothing is broken, and the recrawl just returns a "Failed" badge on a correct state. Variants keep stale classifications from their last-crawled date until Google recrawls, so a URL that 301s today may still display its old reason.
 - "Discovered – currently not indexed" in Search Console is not a technical error — it means Google knows the page exists but has not yet crawled it. The fix is URL Inspection → Request Indexing, not Validate Fix. Validate Fix is only for confirmed code changes that resolved a prior error.
+- **Request Indexing is capped at about 10 requests per day per property**: the 11th request of the day returned a quota error. For a new site with more pages than that, request the priority pages on day 1 and the rest on following days, and track which pages were requested on which day. "Crawled – currently not indexed" on a brand-new domain is normal while Google builds trust in it, not a technical defect; recheck the Pages report about a week after requesting indexing rather than changing the pages.
 - Indexing API credentials depend on the property type: a **Domain** property rejects service-account emails ("email not found"), so use OAuth Desktop credentials, or add a URL-prefix property alongside it and make the service account an Owner there. Whichever route, the credential files (`oauth-client.json`, `token.json`, or the SA key) grant write access to the property and must be gitignored. See *Indexing API credentials* in [`reference.md`](reference.md).
-- For a folder that mixes public landing pages with noindex auth/utility pages, do not blanket-noindex the folder. Apply `X-Robots-Tag: noindex` per auth route only, and keep `robots.txt` crawlable (do not `Disallow` the path) — Google must be able to fetch the page to read the noindex directive.
-- Automate indexing on deploy with a post-deploy CI job that submits every `sitemap.xml` URL to the Google Indexing API using a service-account key (stored as a secret), making the sitemap the single source of truth for what gets submitted. Guard the job to no-op when the secret is absent so it never blocks a deploy, and never fail the build on per-URL errors. See *Post-deploy Indexing API CI job* in [`reference.md`](reference.md).
+- For a folder that mixes public landing pages with noindex auth/utility pages, do not blanket-noindex the folder. Apply `X-Robots-Tag: noindex` per auth route only, and keep `robots.txt` crawlable (do not `Disallow` the path) — Google must be able to fetch the page to read the noindex directive. Likewise, when a path such as an admin page rewrites to the shared SPA shell, do not put a robots noindex meta tag in that shell, because the home page is served from the same HTML and would be noindexed too; send the `X-Robots-Tag: noindex` header on that route instead.
+- Automate indexing on deploy with a post-deploy CI job that submits every `sitemap.xml` URL to the Google Indexing API using a service-account key (stored as a secret), making the sitemap the single source of truth for what gets submitted. Guard the job to no-op when the secret is absent so it never blocks a deploy, and never fail the build on per-URL errors. See *Post-deploy Indexing API CI job* in [`reference.md`](reference.md). The Indexing API officially supports only JobPosting and BroadcastEvent pages, and a job without its secret skips silently: after deploying new pages, confirm the job actually submitted, and otherwise use URL Inspection to Request indexing for each new URL and resubmit the sitemap.
 - A service account needs **Owner** on the property (Full/Restricted do not work) and the Web Search Indexing API enabled **in the project that owns the service account** — calls are attributed to the SA's project, so enabling it elsewhere silently fails. Load the key with `gh secret set NAME < key.json` and extract only `client_email` for the owner step. See *reference.md*.
-
+- **Add IndexNow for Bing and Copilot:** commit a `<key>.txt` file containing the key at the site root, and add a non-fatal post-deploy CI step that POSTs every sitemap `<loc>` to `https://api.indexnow.org/indexnow` (a healthy submission returns 202). Bing Webmaster Tools can import a site straight from Search Console, so it needs no separate verification. See *IndexNow* in `reference.md`.
+- **Google Business Profile** for a consultancy with no customer premises: set it up as a service-area business, keep the phone off the public profile, skip the Ads credit, and supply flattened JPGs that survive a 4:3 crop. See *Google Business Profile* in `reference.md`.
+- Keeping an ad loader off some pages of a single-page app takes two parts: leave the loader script out of those pages' static HTML, and on client-side navigation remove the auto-ad nodes and hide any that the already-loaded script adds back. Verify by counting the loader script in the built HTML of each page type, and keep any account verification meta tag on every page.
 - `noindex` never makes a page private — anyone with the URL can read it. It only keeps a binding public document such as the terms out of search results.
 - An unlisted public page needs **three** separate exclusions: a `noindex` robots meta tag, omission from the sitemap and navigation, and removal from any automated indexing-submission script's route list. Missing the third submits the page to search engines despite the noindex.
 - Making an unlisted page discoverable means undoing all of them: remove `noindex` from **both** the route's `X-Robots-Tag` header and the page's `<meta name="robots">` (both are commonly in force), add it to the sitemap, and link it from the navigation or footer.
@@ -58,26 +63,27 @@ Provide as many of the following as available. Partial inputs are acceptable —
 ## Process
 
 1. **Confirm the canonical base URL** — primary domain, protocol, and the www/apex decision. Everything else derives from it.
-2. **Audit existing pages** — canonical tag, `<title>`, `<meta name="description">`, OG tags, and any `.html` URL variants. Titles are invisible in browser UI, so brand-name inconsistencies survive indefinitely without a deliberate pass.
+2. **Audit existing pages** — canonical tag, `<title>`, `<meta name="description">`, OG tags, the number of `h1`s, and any `.html` URL variants. Titles are invisible in browser UI, so brand-name inconsistencies survive indefinitely without a deliberate pass.
 3. **Audit internal links for `.html` references** — Googlebot follows links before it meets redirects, so a nav pointing at `index.html` recreates the duplicate whatever the redirect does.
 4. **Add or verify canonical tags** on every page, absolute and pointing at the canonical host.
-5. **Write `sitemap.xml` and `robots.txt`** as real static files at the root, with the `Sitemap:` directive absolute. See *Sitemap and robots.txt* in [`reference.md`](reference.md).
+5. **Write `sitemap.xml` and `robots.txt`** as real static files at the root, with the `Sitemap:` directive absolute and only `lastmod` per URL. See *Sitemap and robots.txt* in [`reference.md`](reference.md).
 6. **Verify static file serving** — `sitemap.xml` as `application/xml`, `robots.txt` as `text/plain`; on Azure SWA that needs an explicit route and MIME registration.
-7. **Check per-page meta tags** — unique title (50–60 chars) and description (120–160 chars) on every page.
+7. **Check per-page meta tags and structured data** — unique keyword-first title (at most 60 chars, brand last, consistent with the h1) and description (140–160 chars) on every page; `Organization` + `WebSite` JSON-LD on the homepage, `BreadcrumbList` on nested pages.
 8. **Add a favicon** at the root and link it from every `<head>`.
 9. **Set up Google Search Console** — Domain property, DNS TXT verification confirmed via DoH before pressing Verify, and a second owner account with its own token. See *Search Console ownership and verification* in `reference.md`.
-10. **Submit the sitemap** and allow 24–72 hours for the initial crawl.
-11. **Inspect URLs** — confirm Google renders the page and reports the canonical you intended.
+10. **Submit the sitemap** and allow 24–72 hours for the initial crawl; add IndexNow and import the site into Bing Webmaster Tools from Search Console.
+11. **Inspect URLs** — confirm Google renders the page and reports the canonical you intended; Request Indexing for priority pages within the ~10-per-day quota and log which pages went on which day.
+12. **Set up a Google Business Profile** if the business wants local presence, as a service-area business where there are no customer premises.
 
 ## Output format
 
 The AI should produce:
 
-1. **Canonical tag additions** — the exact `<link rel="canonical">` line for each page
-2. **`sitemap.xml`** — complete file content with all pages
+1. **Head additions** — the exact `<link rel="canonical">` line for each page, and the JSON-LD block for the homepage and any nested pages
+2. **`sitemap.xml`** — complete file content with all pages, `lastmod` only
 3. **`robots.txt`** — complete file content
 4. **`staticwebapp.config.json` changes** (if applicable) — explicit sitemap route and MIME type
-5. **Per-page meta tag review** — flag any missing or duplicate titles/descriptions
+5. **Per-page meta tag review** — flag any missing or duplicate titles/descriptions and pages with more than one `h1`
 6. **Google Search Console setup steps** — step-by-step for Domain property creation, TXT verification, and sitemap submission
 7. **Verification checklist** — what to check and how after setup
 
@@ -85,7 +91,7 @@ The AI should produce:
 
 - [ ] Every HTML page has `<link rel="canonical">` in `<head>`
 - [ ] Canonical URLs use the primary domain (www, https) consistently
-- [ ] `sitemap.xml` exists at `/sitemap.xml` and returns `Content-Type: application/xml`
+- [ ] `sitemap.xml` exists at `/sitemap.xml`, returns `Content-Type: application/xml`, and carries an accurate `lastmod` (no `priority`/`changefreq`)
 - [ ] `robots.txt` exists at `/robots.txt` with `Sitemap:` directive
 - [ ] Every page has a unique `<title>` and `<meta name="description">`
 - [ ] Favicon is present and linked on every page
@@ -95,19 +101,21 @@ The AI should produce:
 - [ ] Apex and http URLs redirect to the canonical (www, https) before indexing
 - [ ] Internal links do not reference `.html` URLs where redirects exist for those paths
 - [ ] OG image uses a solid background — no transparency, exactly 1200×630px, under 600KB
-- [ ] All `<title>` tags are unique and use the correct brand name, including secondary pages
-- [ ] "Discovered – currently not indexed" pages actioned via URL Inspection → Request Indexing, not Validate Fix
+- [ ] All `<title>` tags are unique, keyword-first with the correct brand name last (at most 60 chars), including secondary pages; one `h1` per page
+- [ ] Homepage has `Organization` + `WebSite` in one `@graph`; nested pages have `BreadcrumbList` matching visible breadcrumbs; no deprecated types
+- [ ] "Discovered – currently not indexed" pages actioned via URL Inspection → Request Indexing, not Validate Fix; requests spread across days within the ~10/day quota and logged
+- [ ] IndexNow key file at the root and a non-fatal post-deploy submission returning 202
 - [ ] Unlisted pages excluded three ways: `noindex`, out of sitemap/nav, and out of the indexing script's route list
 - [ ] A page being made discoverable has `noindex` removed from the `X-Robots-Tag` header *and* the meta tag
 - [ ] If using the Indexing API manually: OAuth credentials with `oauth-client.json` and `token.json` gitignored
 - [ ] If automating via CI: service account added as **Owner** of the Search Console property, Web Search Indexing API enabled in the SA's own GCP project, key stored as a secret via `gh secret set`
-- [ ] Post-deploy index job no-ops when the secret is absent and never fails the build on per-URL errors
-- [ ] Mixed public/auth folders use per-route `X-Robots-Tag: noindex`, not a blanket folder rule, with `robots.txt` left crawlable
+- [ ] Post-deploy index job no-ops when the secret is absent and never fails the build on per-URL errors; after new pages, confirm it actually submitted
+- [ ] Mixed public/auth folders and SPA-shell routes use per-route `X-Robots-Tag: noindex`, not a blanket folder rule or a shell meta tag, with `robots.txt` left crawlable
 
 ## Avoid
 
 - Do not use the URL-prefix property in GSC unless the DNS TXT record approach is not available — it only covers a single protocol/subdomain variant
-- Do not set `lastmod` to future dates or generic dates that don't reflect real content changes
+- Do not set `lastmod` to future dates or generic dates that don't reflect real content changes, or spend effort on `priority`/`changefreq`, which Google ignores
 - Do not omit canonical tags on any public page, even a simple landing page — duplicate content signals accumulate across http/https and www/apex variants
 - Do not serve `sitemap.xml` through a SPA fallback — verify the actual `Content-Type` header in a browser dev tools network tab
 - Do not add `Disallow: /` to `robots.txt` while testing and forget to remove it before launch — this blocks all crawlers
@@ -120,11 +128,15 @@ The AI should produce:
 - Do not assume `<title>` tags are correct — they are invisible in browser UI and brand name inconsistencies on secondary pages can persist indefinitely without a deliberate audit pass
 - Do not treat a 404 on the HTTP non-www robots.txt entry in GSC as an error — if the canonical HTTPS www version is fetched successfully, the non-canonical 404 is expected and requires no action
 - Do not click Validate Fix for a "Discovered – currently not indexed" page — that status is not an error; use URL Inspection → Request Indexing instead
+- Do not change pages because a brand-new domain shows "Crawled – currently not indexed"; recheck about a week after requesting indexing
 - Do not add a service account to Search Console with Full/Restricted permissions and expect the Indexing API to work — it must be an **Owner** of the property; on a Domain property a non-Owner SA is rejected with "email not found", so use OAuth Desktop credentials, a URL-prefix property, or add the SA as Owner
 - Do not enable the Web Search Indexing API in a different project from the one that owns the service account — calls are attributed to the SA's project and silently fail otherwise
-- Do not `cat` or commit the service-account key — load it with `gh secret set NAME < key.json` and extract only `client_email` for the owner step
+- Do not `cat` or commit the service-account key, `oauth-client.json` or `token.json` — load the key with `gh secret set NAME < key.json` and extract only `client_email` for the owner step; the OAuth files grant write access to your Search Console property
+- Do not rely on the Indexing API job alone for new ordinary pages: it officially covers only JobPosting and BroadcastEvent, and skips silently without its secret
 - Do not blanket-`noindex` a folder that mixes public and auth pages, and do not `Disallow` it in robots.txt — apply `X-Robots-Tag: noindex` per route and keep the path crawlable so Google can read the directive
-- Do not commit `oauth-client.json` or `token.json` — they grant write access to your Search Console property
+- Do not put a robots noindex meta tag in a shared SPA shell, because the home page is served from the same HTML
+- Do not use `ProfessionalService`, the sitelinks search box markup, or FAQ markup in the hope of rich results
+- Do not use an h1 per carousel slide
 - Do not treat `noindex` as privacy — the page is still readable by anyone with the URL
 - Do not leave an unlisted page in the indexing script's route list, or remove only one of the two `noindex` mechanisms when publishing it
 

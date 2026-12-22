@@ -15,7 +15,8 @@ Collects the shell-mechanics rules that make `az`, `gh`, `git`, `supabase`, `cur
 - An agent sees a trailing `claude-XXXX-cwd: No such file or directory` and exit 1
 - A round-trip edit turns em dashes into `â€”`, or a live page looks corrupted after a clean deploy
 - A PowerShell function's return value contains its printed output, or a piped test run reports the wrong exit status
-- `sed -i` in Git Bash leaves files modified even though the only change is CRLF to LF
+- `sed -i` or an editor tool leaves files modified even though the only change is CRLF to LF, or a multi-line `-replace` silently changes nothing
+- Inline heredoc Python collapses backslashes, `tr -d` mangles a secret, or headless Edge screenshots show a stale page
 - A server dies with `0xC0000142`, a headless probe never returns, or a secret needs to reach a script without landing in history
 
 ## Example use cases
@@ -36,7 +37,7 @@ Collects the shell-mechanics rules that make `az`, `gh`, `git`, `supabase`, `cur
 | `README.md` | This file |
 | `example-input.md` | Example input for this skill |
 | `example-output.md` | Example output produced by this skill |
-| `reference.md` | Load-on-demand excerpts — UTF-8 round trip, commit message via file, raw-byte page reads, redirect checks, gh/az invocation, typed edit lists, reading a secret into an environment variable |
+| `reference.md` | Load-on-demand excerpts — UTF-8 round trip and mojibake repair, restoring CRLF under autocrlf, headless Edge screenshots, commit message via file, raw-byte page reads, redirect checks, gh/az invocation, typed edit lists, reading a secret into an environment variable |
 
 ## How to use
 

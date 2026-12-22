@@ -27,3 +27,7 @@ Child runs started by ExecutePipeline are not listed as job instances of the chi
 ## 7. Definition read-back
 
 Not required for this change. If a UI-edited pipeline needs to be codified later, poll `getDefinition` as a long-running operation: accept 202, follow `Location` until Succeeded, then GET `<Location>/result` for the base64 definition parts.
+
+## 8. Deploy identity and verification
+
+Pipelines and notebooks run as their last publisher, and Fabric will not share the Outlook connection with the CI service principal. The alerting pipeline and its schedule are excluded from CI deploys with fabric-cicd `item_name_exclude_regex` and deployed by a person. The service principal has `Key Vault Secrets User` on the one secret the notebooks read, and the Spark settings PATCH runs only when high concurrency is off, since a Contributor gets HTTP 401 on it. After deploy, a test feed runs and the control and target Delta tables are read straight from OneLake with delta-rs (`engine="datafusion"`), matched on `pipeline_run_id`.

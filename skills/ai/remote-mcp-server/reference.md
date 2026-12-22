@@ -98,3 +98,14 @@ if (!(await shared.allow("all")))  return tooMany();       // then the shared ce
 ```
 
 If the shared ceiling is checked first, requests that are already over their caller's own limit still use up the shared budget.
+
+## Upstream errors are not misses
+
+```ts
+const res = await fetch(`${RELAY_URL}/geocode?q=${encodeURIComponent(area)}`);  // same relay as the app, not the API direct
+if (!res.ok) throw new Error(`geocoder ${res.status}`);   // an upstream 403 must not become "No match"
+const hits = (await res.json()).features;
+if (hits.length === 0) return noMatch(area);              // a genuine miss; only now is it safe to cache
+```
+
+Schedule a smoke query for a known-good area that alerts on "No match", so a long geocode cache cannot hide an upstream failure until it expires.

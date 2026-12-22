@@ -4,7 +4,7 @@
 
 ---
 
-## Canonical tag additions
+## Head additions
 
 **`index.html`** — add to `<head>` after the existing meta tags:
 ```html
@@ -15,6 +15,8 @@
 ```html
 <link rel="canonical" href="https://www.powrdata.com.au/ai-agent-skills" />
 ```
+
+**`index.html`**: add one JSON-LD block with `Organization` (logo, legalName, sameAs, email `contactPoint`, locality-only `address`, `areaServed`) and `WebSite` in a single `@graph` (template: *Structured data* in `reference.md`). Both pages sit at the top level, so no `BreadcrumbList` is needed yet.
 
 ---
 
@@ -28,17 +30,15 @@ Place at the site root (`/sitemap.xml`):
   <url>
     <loc>https://www.powrdata.com.au/</loc>
     <lastmod>2026-05-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>1.0</priority>
   </url>
   <url>
     <loc>https://www.powrdata.com.au/ai-agent-skills</loc>
     <lastmod>2026-05-15</lastmod>
-    <changefreq>monthly</changefreq>
-    <priority>0.8</priority>
   </url>
 </urlset>
 ```
+
+Only `lastmod` is kept: Google ignores `priority` and `changefreq`.
 
 ---
 
@@ -79,12 +79,12 @@ The Azure SWA SPA fallback would intercept `sitemap.xml` requests without an exp
 
 | Page | Title | Description | Issues |
 |---|---|---|---|
-| Homepage | `POWR Data \| Data engineering, architecture and analytics advisory` | 77 chars. Present. | Title is slightly long (>60 chars) but acceptable for a brand + descriptor pattern |
-| AI Agent Skills | `AI Agent Skills for Data Engineering \| PowerData` | 50 chars. Present. | Good length |
-| Homepage | *(description)* `POWR Data provides principal-led data engineering...` | 120 chars. Present. | Good |
-| AI Agent Skills | *(description)* `Reusable AI agent skills and lightweight delivery...` | 107 chars. Present. | Good |
+| Homepage | `POWR Data \| Data engineering, architecture and analytics advisory` | 65 chars. Present. | Over 60 chars and brand-first: rewrite keyword-first with the brand last, e.g. `Data Engineering and Analytics Advisory \| POWR Data` |
+| AI Agent Skills | `AI Agent Skills for Data Engineering \| PowerData` | 48 chars. Present. | Good length, keyword-first; check the brand name matches the homepage |
+| Homepage | *(description)* `POWR Data provides principal-led data engineering...` | 120 chars. Present. | Below 140: extend to 140–160 chars |
+| AI Agent Skills | *(description)* `Reusable AI agent skills and lightweight delivery...` | 107 chars. Present. | Below 140: extend to 140–160 chars |
 
-Both pages have unique titles and descriptions. No duplicates. No changes required.
+Both pages have unique titles and descriptions and one `h1` each. Fix the homepage title, align the brand name, and lengthen both descriptions; keep each title consistent with its page's `h1`.
 
 ---
 
@@ -126,6 +126,11 @@ After 24 hours, use the **URL Inspection** tool:
 - Enter `https://www.powrdata.com.au/` → should show as indexed or indexable
 - Enter `https://www.powrdata.com.au/ai-agent-skills` → same check
 - Confirm Google reports the canonical URL matches what is in the `<link rel="canonical">` tag
+- Press **Request Indexing** for both URLs (well inside the ~10 per day quota). If they later show "Crawled – currently not indexed", that is normal for a new domain: recheck the Pages report after about a week rather than changing the pages
+
+### 6. Add IndexNow for Bing
+
+Commit `/<key>.txt` at the site root, add a non-fatal post-deploy step that POSTs both sitemap URLs to `https://api.indexnow.org/indexnow` (expect 202), and import the site into Bing Webmaster Tools from Search Console.
 
 ---
 

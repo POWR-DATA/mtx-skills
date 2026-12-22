@@ -14,6 +14,7 @@ Takes an MCP server that already works at a platform URL and prepares it for pub
 - A tool must withhold street numbers, precise addresses or similar detail
 - Adding an in-chat MCP Apps widget to a tool
 - Rate-limiting a public, unauthenticated MCP endpoint
+- A tool calls a third-party API, such as a geocoder, whose failures could pass as "No match"
 
 ## Example use cases
 
@@ -30,7 +31,7 @@ Takes an MCP server that already works at a platform URL and prepares it for pub
 | `README.md` | This file |
 | `example-input.md` | Example input for this skill |
 | `example-output.md` | Example output produced by this skill |
-| `reference.md` | Load-on-demand excerpts: Worker forwarding and verification route, tool annotation shape, three-payload sanitiser, rate-limit key logic |
+| `reference.md` | Load-on-demand excerpts: Worker forwarding and verification route, tool annotation shape, three-payload sanitiser, rate-limit key logic, upstream errors versus misses |
 
 ## How to use
 

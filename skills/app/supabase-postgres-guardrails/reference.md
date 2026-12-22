@@ -148,6 +148,31 @@ end if;
 return new;
 ```
 
+## Protected-account deletion block
+
+Build the block around the live purge functions, not an old draft that rewrites them. At apply time, rename the live bodies and wrap them:
+
+```sql
+alter function public.<purge_user>(uuid) rename to <purge_user>_unguarded;   -- live body, unchanged
+create function public.<purge_user>(p_user uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.<accounts> where id = p_user and <is_protected>) then
+    raise exception 'This account is protected and cannot be deleted';      -- P0001
+  end if;
+  perform public.<purge_user>_unguarded(p_user);
+end $$;
+-- re-apply the revoke/grant pair to both functions
+
+-- BEFORE DELETE ON auth.users: refuse admin deletes too
+create trigger <block_protected_delete> before delete on auth.users
+for each row execute function public.<refuse_if_protected>();
+```
+
+Lock `<is_protected>` in the existing trigger that already locks other privileged flags (the *hold a value* pattern above), rather than adding a second trigger.
+
+Use `coalesce(...)` directly in these bodies. COALESCE is SQL syntax, not a `pg_catalog` function, so `pg_catalog.coalesce(...)` makes `CREATE FUNCTION` fail; pin `search_path` to guard against object hijacking.
+
 ## PostgREST error codes
 
 | SQLSTATE | HTTP | Use |

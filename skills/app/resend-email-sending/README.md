@@ -13,6 +13,7 @@ Sets up Resend so sends actually work and keep working: keys scoped to every dom
 - Planning dev/prod or marketing/transactional domain structure
 - Adding bounce and complaint handling to keep a list clean
 - Adding a once-per-user email, a catch-up run, or an endpoint where the caller supplies the recipient
+- Testing sends safely, or fixing a logo that breaks in phone mail apps
 
 ## Example use cases
 

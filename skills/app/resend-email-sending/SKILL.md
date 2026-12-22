@@ -2,7 +2,7 @@
 name: resend-email-sending
 description: Operate Resend as an application's email provider — API key and domain scoping, marketing vs transactional stream separation, and Svix-signed delivery webhooks with automatic suppression
 author: PowerData
-version: 1.3.0
+version: 1.4.0
 license: MIT
 ---
 
@@ -37,6 +37,8 @@ Partial inputs are fine.
 - **Auto-suppress on `email.bounced` and `email.complained`.** Write the address to the suppression list the moment the event verifies, and enforce the list at send time — a clean list is the cheapest deliverability asset.
 - **Make one-off transactional sends idempotent.** For a send that must happen once per recipient (e.g. a first-action thank-you), pass a deterministic `Idempotency-Key` per recipient (e.g. `thankyou-<user-id>`) and claim the send row atomically before calling Resend, so retries and catch-up runs cannot double-send. Run catch-ups through the normal send function path, one attempt per recipient.
 - **Validate a caller-supplied recipient as exactly one address.** Arrays or comma lists passed straight through to Resend let one request email about 50 people. Claim per-resource and per-sender send caps atomically in the database, and only after validation passes, so a refused send does not use up an attempt.
+- **Send test emails to Resend's test inbox, never to a real person's address.** Address them to `delivered+<tag>@resend.dev`: it exercises the full send path, the tag tells test runs apart, and it protects the domain's reputation and the owner's inbox.
+- **Reference the logo as a hosted HTTPS image, not an inline cid attachment.** A logo attached inline by cid can show as broken alt text in a phone mail app, especially in dark mode. Give the hosted image explicit width and height, and a white background so it stays readable in dark mode.
 - **Pick the region deliberately, and do not name a single country for overseas processing.** Resend offers only N. Virginia, Ireland, Sao Paulo and Tokyo (no Sydney), so for Australian senders choose Tokyo as the nearest. Even so, Resend delivered an Australian project's mail through Amazon SES in `ap-northeast-1` (Tokyo), not the US — visible in the reverse DNS of every sending IP in the DMARC reports. Word a privacy policy's overseas-processing line as "the United States and other countries" rather than naming one, and read the reverse DNS if you need to know where mail actually egresses.
 
 ## Process
@@ -47,7 +49,7 @@ Partial inputs are fine.
 4. **Stand up the webhook** — endpoint (e.g. edge function) with `verify_jwt = false`; implement Svix verification exactly (id.timestamp.rawBody, decoded secret, v1 comparison, 5-minute window).
 5. **Wire suppression** — on verified `email.bounced`/`email.complained`, insert into the suppression list; enforce it in every send path.
 6. **Guard each send path** — validate any caller-supplied recipient as a single address, then claim send caps atomically; give one-off sends a deterministic `Idempotency-Key` and an atomically claimed send row.
-7. **Test end to end** — a send from each domain with each key (expect the 403 on any mis-scoped key), a webhook event verified and suppressed, a suppressed address refused at send time, a multi-recipient request rejected, and a retried one-off send delivered once.
+7. **Test end to end** — addressed to `delivered+<tag>@resend.dev`, never a real person: a send from each domain with each key (expect the 403 on any mis-scoped key), a webhook event verified and suppressed, a suppressed address refused at send time, a multi-recipient request rejected, a retried one-off send delivered once, and the logo checked in a phone mail app in dark mode.
 8. **Confirm the real egress region** from reverse DNS on the sending IPs in DMARC aggregate reports before writing any data-residency claim.
 
 ## Output format
@@ -69,6 +71,8 @@ Partial inputs are fine.
 - [ ] Bounces and complaints auto-suppress; suppression enforced at send time
 - [ ] One-off sends carry a deterministic per-recipient `Idempotency-Key` and claim the send row atomically before calling Resend
 - [ ] Caller-supplied recipients validated as exactly one address; per-resource and per-sender caps claimed atomically after validation
+- [ ] Test sends go to `delivered+<tag>@resend.dev`, never a real person's address
+- [ ] Logo is a hosted HTTPS image with explicit width, height and a white background, not an inline cid attachment
 - [ ] Privacy-policy wording for overseas processing is provider-accurate ("the United States and other countries"), not a guessed single country
 
 ## Avoid
@@ -83,6 +87,8 @@ Partial inputs are fine.
 - Retrying or backfilling a one-off send without an idempotency key and a claimed send row — recipients get it twice
 - Passing a caller-supplied `to` straight through — an array or comma list turns one request into a bulk send
 - Charging a send cap before validation — a refused send uses up the caller's attempt
+- Sending tests to a real person's inbox, which risks the domain's reputation and the owner's inbox; use the `resend.dev` test inbox
+- Attaching the logo inline by cid, which phone mail apps can show as broken alt text, especially in dark mode
 - Assuming a US-headquartered email provider sends from the US — check the sending IPs' reverse DNS before making a data-residency claim
 
 ## Example usage

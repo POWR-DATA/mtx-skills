@@ -13,6 +13,7 @@ Reviews and writes the database side of a Supabase app — the functions PostgRE
 - A map or search feature hides exact locations for some callers
 - Duplicate rows appear after double taps, or hidden records reappear after a vote
 - Database "tests" check SQL text rather than running it
+- An account must be protected from deletion, including admin deletes
 
 ## Example use cases
 
@@ -29,7 +30,7 @@ Reviews and writes the database side of a Supabase app — the functions PostgRE
 | `README.md` | This file |
 | `example-input.md` | Example input for this skill |
 | `example-output.md` | Example output produced by this skill |
-| `reference.md` | Load-on-demand excerpts — grants and anon audit, masked reads, atomic duplicate checks, status recompute, trigger patterns, PostgREST error codes, pgTAP tests and CI |
+| `reference.md` | Load-on-demand excerpts — grants and anon audit, masked reads, atomic duplicate checks, status recompute, trigger patterns, protected-account deletion block, PostgREST error codes, pgTAP tests and CI |
 
 ## How to use
 

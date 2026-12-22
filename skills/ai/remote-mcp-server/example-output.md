@@ -93,7 +93,11 @@ Withheld: street numbers, in every form. In a `find_stalls` result, they appear 
 - **Limits:** 30 requests/min per caller, and a shared ceiling of 600 requests/min.
 - **Order:** per-caller first, then shared. Before the fix, two things were wrong. The shared ceiling was checked first, so requests that were already over their own limit still used up the shared budget. And rotating `X-Forwarded-For` gave a single client a fresh per-caller limit on every request.
 
-## 8. Pre-submission checks
+## 8. Upstream dependencies
+
+None today: all three tools read GardenTrack's own database, which is also why `openWorldHint` is `false`. If suburb search later geocodes through a third-party API, it goes through the same relay the public app uses, returns an upstream error as an error rather than "No match", and gets a scheduled smoke query for a known-good suburb that alerts on "No match".
+
+## 9. Pre-submission checks
 
 | Check | How | Result |
 |---|---|---|

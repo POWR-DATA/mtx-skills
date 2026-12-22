@@ -11,7 +11,8 @@ Walks a Microsoft 365 custom domain from "MX and SPF only" to fully authenticate
 - A new domain is being added to the tenant or a website launch is touching the domain's DNS
 - DKIM shows `NoDKIMKeys` for a custom domain, or no `_dmarc` record exists
 - The DKIM enable toggle keeps saying "CNAME record does not exist" after the records are public
-- Two DNS lookups disagree about whether a record exists
+- Two DNS lookups disagree about whether a record exists, or a new MX at a registrar's DNS has not published
+- A new domain's shared mailbox clashes with another domain's `support@` alias in the same tenant
 
 ## Example use cases
 
@@ -28,7 +29,7 @@ Walks a Microsoft 365 custom domain from "MX and SPF only" to fully authenticate
 | `README.md` | This file |
 | `example-input.md` | Example input for this skill |
 | `example-output.md` | Example output produced by this skill |
-| `reference.md` | Load-on-demand excerpts — record table, DoH check commands, Defender path |
+| `reference.md` | Load-on-demand excerpts — record table, DoH check commands, authoritative MX check, Defender path |
 
 ## How to use
 

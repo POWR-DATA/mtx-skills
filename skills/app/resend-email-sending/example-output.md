@@ -47,6 +47,8 @@ Handled events: `email.bounced`, `email.complained` (suppress), `email.delivered
 
 ## 5. Test results
 
+Every test send is addressed to `delivered+<test-name>@resend.dev`, so no real inbox or domain reputation is touched and each run is identifiable by its tag.
+
 | Test | Result |
 |---|---|
 | Send from `example.com` with `RESEND_KEY_APP` | 200 — delivered |

@@ -2,7 +2,7 @@
 name: remote-mcp-server
 description: Run a public remote MCP server for AI connector directories — a custom-domain proxy in front of the server, domain verification, tool annotations, MCP Apps widgets, output sanitisation and spoof-proof rate limits
 author: PowerData
-version: 1.1.0
+version: 1.2.0
 license: MIT
 ---
 
@@ -42,6 +42,7 @@ Partial inputs are fine. State assumptions for the rest.
 - **Key public rate limits on an address the caller cannot set.** Any caller can set `X-Forwarded-For`, so a limit keyed on it is a limit the caller chooses. Use the platform's connecting-IP header. Trust a proxy-forwarded client IP only when the request comes from your own proxy's egress, and make the proxy strip any caller-supplied copy first. For reading the client IP inside an edge function, see `supabase-edge-functions`.
 - **Check the caller's own limit before the shared ceiling.** In the other order, one busy address can use up everyone's shared budget before its own limit stops it.
 - **Version the card widget's resource URI and drive its theme from config.** A host may keep showing a cached card widget after the HTML changes, so bump a version in the resource URI with each card change and keep serving the older versions. Drive per-season colours from config rows keyed by season id so a season switch needs no redeploy, falling back to a neutral theme when a season has no row.
+- **Call third-party APIs through the app's relay, and tell upstream errors from misses.** An MCP tool that geocodes through a third-party API must use the same relay as the rest of the app (Photon returned 403 to direct Supabase requests) and must report upstream errors separately from genuine misses. Here the failure was hidden by a 30-day geocode cache and only surfaced as "No match" for every area once the cache expired. Add a scheduled smoke query for a known-good area that alerts on "No match". See *Upstream errors are not misses* in `reference.md`.
 
 ## Process
 
@@ -53,7 +54,8 @@ Partial inputs are fine. State assumptions for the rest.
 6. **Build one sanitiser** and run every address-like field through it before the text, `structuredContent` and `_meta` are built. Add test cases for the glued forms and one test over the whole serialised result.
 7. **Order the widget start-up.** It completes `ui/initialize`, then takes the tool result, then renders. If the library fails, it shows the static PNG. Test it in every host you target.
 8. **Derive the rate-limit key.** Use the connecting IP, or the proxy-forwarded IP only when the request comes from your own egress. Check the per-caller limit first, then the shared ceiling.
-9. **Verify through the custom domain before submitting.** `/mcp` answers. The verification path returns the token. A forged `X-Forwarded-For` maps to the same rate-limit key. No withheld field appears anywhere in a tool result.
+9. **Route third-party calls through the app's relay**, return upstream errors as errors rather than "No match", and schedule a smoke query for a known-good input that alerts on "No match".
+10. **Verify through the custom domain before submitting.** `/mcp` answers. The verification path returns the token. A forged `X-Forwarded-For` maps to the same rate-limit key. No withheld field appears anywhere in a tool result.
 
 ## Output format
 
@@ -64,7 +66,8 @@ Partial inputs are fine. State assumptions for the rest.
 5. **Output sanitisation**: withheld fields, where each one appears (text, `structuredContent`, `_meta`), sanitiser rules and test cases
 6. **Widget behaviour**: start-up order, fallback, hosts tested
 7. **Rate limiting**: how the key is derived, when a forwarded IP is trusted, per-caller and shared limits and the order they are checked
-8. **Pre-submission checks**: each check, how it was run, and the result
+8. **Upstream dependencies**: each third-party API a tool calls, the relay it goes through, how errors differ from misses, and the scheduled smoke query
+9. **Pre-submission checks**: each check, how it was run, and the result
 
 ## Quality checklist
 
@@ -79,6 +82,7 @@ Partial inputs are fine. State assumptions for the rest.
 - [ ] Widget completes `ui/initialize` before it expects the tool result, and falls back to a static PNG
 - [ ] Rate-limit key never comes from `X-Forwarded-For`; a forwarded client IP is trusted only from your own proxy's egress
 - [ ] Per-caller limit checked before the shared ceiling
+- [ ] Third-party lookups go through the app's relay; upstream errors are reported separately from misses, and a scheduled smoke query alerts on "No match" for a known-good input
 - [ ] The card resource URI carries a version bumped on each change with older versions still served, and season themes come from config with a neutral fallback
 
 ## Avoid
@@ -93,6 +97,7 @@ Partial inputs are fine. State assumptions for the rest.
 - A widget that expects the tool result before `ui/initialize` completes, or that shows nothing when its library fails
 - Keying a public rate limit on `X-Forwarded-For`, or trusting a forwarded IP from anywhere other than your own proxy
 - Checking the shared ceiling before the per-caller limit
+- Calling a third-party API directly from the MCP server when the app reaches it through a relay, or reporting an upstream error as "No match" behind a long cache
 
 ## Example usage
 

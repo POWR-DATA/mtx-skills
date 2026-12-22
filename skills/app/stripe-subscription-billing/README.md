@@ -33,7 +33,7 @@ Keeps the price editable in one place — a database row holding `price_cents` �
 | `README.md` | This file |
 | `example-input.md` | Example input for this skill |
 | `example-output.md` | Example output produced by this skill |
-| `reference.md` | Load-on-demand excerpts — catalogue schema, setup script, webhook mirror, upgrade test cards, plan-limit function, complimentary mechanisms, dunning map, tax invoice and portal settings |
+| `reference.md` | Load-on-demand excerpts — catalogue schema, setup script, webhook mirror, upgrade test cards, plan-limit function, complimentary mechanisms, dunning map, tax invoice and portal settings, receipt email domain |
 
 ## How to use
 

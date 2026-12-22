@@ -89,6 +89,31 @@ finally { Remove-Item Env:SWA_CLI_DEPLOYMENT_TOKEN -ErrorAction SilentlyContinue
 
 Then smoke-test the live site: key assets 200, no 4xx, main canvas/content painted. Run the same test once against a build without `public/` and confirm it fails.
 
+## SWA CLI config discovery and BOM
+
+`swa deploy <dir>` searches the current working directory recursively and uses the first `staticwebapp.config.json` it finds, not the one in `<dir>`. Stage the output so the deploy runs from a parent holding exactly one config:
+
+```text
+<staging>/              <- run swa deploy from here
+  site/                 <- the only folder with a config
+    staticwebapp.config.json
+    index.html
+```
+
+```powershell
+Set-Location <staging>
+npx @azure/static-web-apps-cli deploy ./site --env production
+# confirm the output line "Found configuration file: ...site\staticwebapp.config.json" before trusting the deploy
+```
+
+Do not run it from inside `site/` (`deploy .` made the StaticSitesClient binary exit 1). A BOM-encoded config fails with "Unexpected token", or, when picked up by mistake, deployed an empty site that 404ed everywhere while reporting success. Write config JSON without a BOM:
+
+```powershell
+[IO.File]::WriteAllText("$PWD/site/staticwebapp.config.json", $json, (New-Object Text.UTF8Encoding $false))
+```
+
+A new SWA environment can return 404 for about 2 minutes after "deployed"; wait before judging it.
+
 ## Publishing a held change
 
 ```powershell
