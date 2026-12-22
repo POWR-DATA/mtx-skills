@@ -67,6 +67,7 @@ Notes: headers moved from `/*` to `globalHeaders` (they were missing on CSS/JS/i
 curl -sI https://www.example.com/styles.css | grep -i x-frame        → present (globalHeaders)
 curl -sI https://www.example.com/OPERATIONS.md | head -1              → HTTP/2 404 (body is 404 page, not the file)
 curl -sI https://www.example.com/docs/index.md | head -1              → HTTP/2 404
+curl -sI https://www.example.com/no-such-page | head -1               → HTTP/2 404 (real 404 page, not a 200 soft 404)
 curl -sI https://www.example.com/reset-password.html | grep -i location → /account/reset-password (302)
 curl -sI https://www.example.com/team/jane-citizen.vcf | grep -i content-type → text/vcard
 curl -sI https://www.example.com/.well-known/apple-app-site-association | grep -i content-type → application/json

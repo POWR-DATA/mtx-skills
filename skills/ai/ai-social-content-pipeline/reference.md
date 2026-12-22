@@ -66,3 +66,11 @@ try:
 finally:
     ledger.record(run_id, cost)              # a crashed run books what it spent
 ```
+
+## Model preflight before paid stages
+
+```python
+for model in (TEXT_MODEL, IMAGE_MODEL):
+    if not model_exists(model):              # e.g. list models, or a zero-cost lookup
+        alert(f"{model} unavailable"); sys.exit(1)   # before any paid text stage runs
+```

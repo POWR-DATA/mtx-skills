@@ -13,6 +13,7 @@ Guides the setup and debugging of Expo React Native apps, focusing on the class 
 - Getting external API calls to work on both native and Expo web targets
 - Auditing interactive UI components for dark-theme rendering issues
 - Hardening shared links, sign-out and production releases (web exports, AASA timing, old store binaries)
+- Fixing hydration errors on a static web export, and timeouts that masquerade as empty results
 
 ## Example use cases
 
@@ -30,7 +31,7 @@ Guides the setup and debugging of Expo React Native apps, focusing on the class 
 | `README.md` | This file |
 | `example-input.md` | Example input for this skill |
 | `example-output.md` | Example output produced by this skill |
-| `reference.md` | Load-on-demand excerpts — deep-link opening, sign-out cleanup, production web export gate, release-proof switches |
+| `reference.md` | Load-on-demand excerpts — deep-link opening, sign-out cleanup, production web export gate, release-proof switches, hydration-safe first render, route-keyed async results, local device and Windows dev setup, Expo versus Flet, small recipes |
 
 ## How to use
 

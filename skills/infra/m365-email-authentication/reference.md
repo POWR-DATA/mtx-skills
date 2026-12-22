@@ -26,6 +26,13 @@ curl -s 'https://dns.google/resolve?name=selector1._domainkey.<domain>&type=CNAM
 curl -s -H 'accept: application/dns-json' 'https://cloudflare-dns.com/dns-query?name=<cname-target>&type=TXT' | jq '.Answer[]?.data'   # v=DKIM1; k=rsa; p=...
 ```
 
+## MX at the authoritative nameserver
+
+```bash
+dig +short NS <domain>                        # find the authoritative nameserver
+dig +short MX <domain> @<authoritative-ns>    # bypasses public resolvers that cached an earlier NXDOMAIN
+```
+
 ## Defender path
 
 `https://security.microsoft.com/authentication?viewid=DKIM` → click the **domain name** (not the checkbox) → Create DKIM keys → copy both CNAMEs → publish → verify on two resolvers → Enable. On "CNAME record does not exist": wait 30–60+ min and retry; do not edit DNS.

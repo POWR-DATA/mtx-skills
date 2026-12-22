@@ -2,7 +2,7 @@
 name: supabase-postgres-guardrails
 description: Write Supabase Postgres functions, RPCs and triggers that are safe to expose — explicit EXECUTE grants, null-safe ownership checks, server-side trust and location masking, concurrency guards, PostgREST error codes, and real SQL tests in CI
 author: PowerData
-version: 1.1.0
+version: 1.2.0
 license: MIT
 ---
 
@@ -40,6 +40,8 @@ Partial inputs are acceptable — read what the migrations folder shows and stat
 - **The server decides what is valid; a client-only dropdown is not a rule.** An RPC accepted any in-region point with any label starting with a number, and a made-up `lat,lng` geocoder place id passed the format check. When the rule is that only entries from a verified source may be added, resolve the provider id on the server and store the server's point and fields, never the client's.
 - **Normalise both sides before a trigger decides a text field changed.** Compare `nullif(btrim(new.x), '') is distinct from nullif(btrim(old.x), '')`. A client that saves `''` as null otherwise fires the "changed" branch — which would have silently cleared a verified flag on an unrelated profile save.
 - **Sync two tables with triggers that write only when out of step.** Two AFTER triggers keep two tables in step without looping if each side writes only when the other is not already in step (`where <flag>` on the update, `on conflict do nothing` on the insert). `on conflict do nothing` with no target also covers an expression unique index such as `lower(email)`. To hold a value instead of failing the whole write (an onboarding insert, say), use a BEFORE trigger that overrides `NEW` rather than raising.
+- **Call `coalesce(...)` directly, never `pg_catalog.coalesce(...)`.** COALESCE is SQL syntax, not a pg_catalog function, so writing `pg_catalog.coalesce(...)` makes `CREATE FUNCTION` fail. If you need to guard against object hijacking, pin `search_path` instead.
+- **Block deletion of a protected account around the live purge functions.** Do not reuse an old draft that rewrites the purge functions, because those bodies have moved on and it may rely on columns production lacks. Rename the live function bodies at apply time and call them only after a protection check, add a BEFORE DELETE trigger on `auth.users` so admin deletes are refused too, and lock the protection flag with the trigger that already locks other privileged flags. See *Protected-account deletion block* in `reference.md`.
 - **Raise user-facing refusals as P0001.** Through PostgREST, P0001 maps to HTTP 400 with the message passed through, so the client can show it; an exception raised with SQLSTATE P0002 surfaced as HTTP 500.
 - **Daily limits count committed rows, not attempts.** A limit that counts attempts locks users out after failed or refused tries (a tester hit a five-a-day cap after about three real saves). Count only saved rows, clear test counts on dev before phone testing, and make any dev stub of an external check (such as an address lookup) pass valid input, because a stub that refuses everything makes every pick look broken.
 
@@ -51,7 +53,7 @@ Partial inputs are acceptable — read what the migrations folder shows and stat
 4. **Move validation to the server** — for any value the client picks from a trusted source (geocoder, catalogue), re-resolve the provider id server-side (in the RPC, or an Edge Function — see `supabase-edge-functions`) and store the server's result.
 5. **Close race windows** — give each check-then-insert a unique partial index or `pg_advisory_xact_lock`, turn the conflict into a P0001 message, and disable the client button while the call is in flight.
 6. **Walk the status machine** — list every state; confirm recompute preserves moderation states, vote/rating/clear calls require a live status, and restore paths recompute after restoring.
-7. **Review triggers** — normalise text change detection; check sync triggers stop once in step; replace raises with `NEW` overrides where the write should succeed.
+7. **Review triggers** — normalise text change detection; check sync triggers stop once in step; replace raises with `NEW` overrides where the write should succeed. For a protected-account block, wrap the renamed live purge bodies, add the BEFORE DELETE trigger on `auth.users`, and lock the flag in the existing privileged-flag trigger.
 8. **Audit masked reads** — for every function returning masked rows, confirm filter, sort and distance use the snapped geometry, the minimum box and radius are enforced, and distance is null for masked rows.
 9. **Set error codes** — user-facing refusals raise P0001 (a bare `raise exception` already does); nothing the user should read raises P0002.
 10. **Write and wire SQL tests** — pgTAP files under `supabase/tests` that run as `anon`, as the owner and as another user, covering the null-owner, duplicate and probing cases; run `supabase test db` in CI on every PR. See *SQL tests in CI* in `reference.md`.
@@ -79,6 +81,8 @@ Partial inputs are acceptable — read what the migrations folder shows and stat
 - [ ] Trigger change detection normalises both sides with `nullif(btrim(x), '')`
 - [ ] Sync triggers write only when out of step; held values use a BEFORE trigger that overrides `NEW`
 - [ ] User-facing refusals raise P0001, never P0002
+- [ ] No `pg_catalog.coalesce(...)`; hijacking guarded by a pinned `search_path`
+- [ ] Protected accounts: live purge bodies wrapped by a protection check, BEFORE DELETE trigger on `auth.users`, flag locked with the other privileged flags
 - [ ] pgTAP tests run the migrations and call functions as anon and as another user, in CI on every PR
 - [ ] Per-day limits count only committed rows, and dev stubs of external checks accept valid input
 
@@ -96,6 +100,8 @@ Partial inputs are acceptable — read what the migrations folder shows and stat
 - Raising in a trigger when the right outcome is to keep the write and hold one value
 - P0002 for refusals the user should see — PostgREST turns it into an HTTP 500
 - Migration "tests" that pattern-match the SQL text — they pass while the holes ship
+- Schema-qualifying `coalesce` as `pg_catalog.coalesce`; it is SQL syntax, and `CREATE FUNCTION` fails
+- Reusing an old draft that rewrites the purge functions to add a deletion block; the live bodies have moved on and it may rely on columns production lacks
 - Pushing or promoting from this skill — project targeting belongs to `supabase-migration-promotion`
 
 ## Example usage

@@ -71,9 +71,7 @@ Both must be real static files at the site root, not framework routes that can r
 <url>
   <loc>https://www.<domain>/</loc>
   <lastmod>2026-09-30</lastmod>          <!-- real content change; never a future date -->
-  <changefreq>monthly</changefreq>
-  <priority>1.0</priority>               <!-- homepage 1.0; other pages 0.7–0.9 -->
-</url>
+</url>                                   <!-- no priority/changefreq: Google ignores them -->
 ```
 
 ```text
@@ -89,7 +87,73 @@ Serving checks: `sitemap.xml` must return `Content-Type: application/xml` and `r
 
 ```html
 <link rel="canonical" href="https://www.<domain>/<slug>" />   <!-- no trailing slash off-root -->
-<title><!-- unique, 50–60 chars, correct brand name --></title>
-<meta name="description" content="<!-- unique, 120–160 chars -->" />
+<title><!-- unique, keyword-first, brand last, at most 60 chars, consistent with the h1 --></title>
+<meta name="description" content="<!-- unique, 140–160 chars -->" />
 <link rel="icon" type="image/png" href="/favicon.png" />
 ```
+
+One `h1` per page. A hero carousel with an h1 per slide keeps the first and demotes the rest:
+
+```html
+<h1 class="hero-title">First slide</h1>
+<h2 class="hero-title">Second slide</h2>   <!-- shared class keeps the h1 styling -->
+```
+
+## Structured data
+
+Homepage: `Organization` plus `WebSite` in one `@graph`.
+
+```html
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@graph": [
+  { "@type": "Organization", "@id": "https://www.<domain>/#org", "name": "<Brand>", "legalName": "<Legal name>",
+    "url": "https://www.<domain>/", "logo": "https://www.<domain>/logo.png",
+    "sameAs": ["https://www.linkedin.com/company/<brand>"],
+    "contactPoint": { "@type": "ContactPoint", "contactType": "sales", "email": "<contact-email>" },
+    "address": { "@type": "PostalAddress", "addressLocality": "<City>", "addressCountry": "AU" },
+    "areaServed": "AU" },
+  { "@type": "WebSite", "url": "https://www.<domain>/", "name": "<Brand>", "publisher": { "@id": "https://www.<domain>/#org" } }
+]}
+</script>
+```
+
+Nested pages: `BreadcrumbList` whose items match the visible breadcrumb trail. Leave out `ProfessionalService` (deprecated on schema.org), sitelinks search box markup (retired Nov 2024) and FAQ markup for rich results (gone May 2026).
+
+## IndexNow
+
+Commit `/<key>.txt` whose body is the key, then add a non-fatal post-deploy step:
+
+```bash
+curl -s -o /dev/null -w "%{http_code}\n" -X POST https://api.indexnow.org/indexnow \
+  -H "Content-Type: application/json; charset=utf-8" \
+  -d '{"host":"www.<domain>","key":"<key>","keyLocation":"https://www.<domain>/<key>.txt","urlList":[<every sitemap loc>]}' || true
+# 202 = accepted
+```
+
+Bing Webmaster Tools can import the site straight from Search Console, so no separate verification is needed.
+
+## Request Indexing quota
+
+URL Inspection → Request Indexing allows about 10 requests per day per property. Keep a simple log for a new site:
+
+| Day | Pages requested |
+|---|---|
+| 1 | `/`, `/services`, … (priority pages, up to ~10) |
+| 2 | remaining pages |
+
+## Google Business Profile
+
+For a consultancy with no customer premises:
+
+- Set it up as a service-area business: answer No to customers visiting.
+- Leave the phone blank, because it is shown publicly.
+- Skip the A$600 Ads credit: it needs matching spend and auto-writes off-brand ads with a Call button.
+- The verification postal address stays hidden; video verification avoids needing a phone.
+- Product photos are cropped to about 4:3 and transparent PNG logos can render on black. Supply flattened JPGs on a solid background, and pad 1.91:1 share cards onto a 4:3 canvas so taglines are not cut off at the edges.
+
+## Ad loader off selected SPA pages
+
+1. Leave the loader `<script>` out of those pages' static HTML.
+2. On client-side navigation to such a page, remove the auto-ad nodes and hide any the already-loaded script adds back.
+3. Verify by counting the loader script in the built HTML of each page type (`grep -c <loader-host> dist/<page>.html`).
+4. Keep any account verification meta tag on every page.

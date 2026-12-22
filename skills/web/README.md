@@ -11,7 +11,7 @@ These skills cover the delivery lifecycle for static websites: infrastructure se
 | [Static Website Hosting](static-website-hosting/) | Provision and deploy a static website on Azure Static Web Apps with Bicep IaC, GitHub Actions CI/CD, deploy tokens, region choice, and multi-site layouts | Azure SWA Custom Domains |
 | [Azure SWA Custom Domains](azure-swa-custom-domains/) | Bind and troubleshoot custom domains on Azure SWA — DNS, apex/subdomain validation, www canonicalisation, managed TLS, cutover, wedged-domain recovery | Static Website Config and CSP |
 | [Static Website Config and CSP](static-website-config-and-csp/) | Configure and safely change a live static site — staticwebapp.config.json routes, headers, caching, MIME types, CSP, production front-end gotchas | Website SEO and Indexing |
-| [Website SEO and Indexing](website-seo-and-indexing/) | Prepare a static website for search engine indexing and submit it to Google Search Console | — |
+| [Website SEO and Indexing](website-seo-and-indexing/) | Prepare a static website for search engine indexing: canonical tags, sitemap, robots.txt, structured data, Search Console and IndexNow submission, service-area Business Profile | — |
 | [Web Print PDF](web-print-pdf/) | Produce reliable print and PDF output from an HTML page with print-specific CSS | — |
 | [Web Filter Recategorisation](web-filter-recategorisation/) | Diagnose and fix a corporate web filter blocking a young domain — prove it is the filter, then request a category from each vendor | — |
 | [Screen Recording Web Guides](screen-recording-web-guides/) | Publish screen-recorded walkthroughs safely — frame-by-frame redaction, provable blurring, portable ffmpeg encoding, WCAG text alternative | Demo Seed Data (app) |

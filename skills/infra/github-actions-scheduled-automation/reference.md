@@ -57,6 +57,27 @@ def build_context(*, needs_llm: bool = False):
         require("LLM_API_KEY")
 ```
 
+## Fail before writing a partial log
+
+```python
+token = os.environ["SOURCE_TOKEN"]          # read each run; never a token pasted into the prompt
+rows = {name: read(name, token) for name in REQUIRED}   # let a failed read raise, don't swallow it
+write_log(rows)                             # reached only when every required source succeeded
+```
+
+```yaml
+- run: python collect.py                    # exits non-zero on any failed source
+- if: success()                             # no upload after a failed run
+  run: ./upload-log.sh
+```
+
+## Alert only while live
+
+```yaml
+- if: failure() && vars.PAUSED != 'true'    # not always(): backup crons and dispatchers would page too
+  run: gh issue comment <alert-issue> --body "@<owner> run failed"
+```
+
 ## Comment command gating
 
 ```yaml

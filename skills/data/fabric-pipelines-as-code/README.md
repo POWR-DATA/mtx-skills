@@ -1,10 +1,10 @@
 # Fabric Pipelines as Code
 
-Author Microsoft Fabric pipelines as code, covering UI activity-name rules, failure alerting that keeps a run Failed, UI-only Outlook connections, child-run monitoring, parameterless schedules, long-running getDefinition, Spark session sharing, SQL endpoint refresh before dbt, and typeless bronze JSON.
+Author Microsoft Fabric pipelines as code, covering UI activity-name rules, failure alerting that keeps a run Failed, UI-only Outlook connections, service principal deploys that run as the last publisher, child-run monitoring, parameterless schedules, long-running getDefinition, Spark session sharing, SQL endpoint refresh before dbt, typeless bronze JSON, and OneLake integration tests.
 
 ## What this skill does
 
-Pipelines that deploy through fabric-cicd or the REST API can still fail in the Fabric UI, in Monitor, and at run time. This skill captures the mismatches that block a UI save, turn a failed run green, hide child runs, and starve Spark or dbt, and it gives the checks and activity patterns that prevent them.
+Pipelines that deploy through fabric-cicd or the REST API can still fail in the Fabric UI, in Monitor, and at run time. This skill captures the mismatches that block a UI save, turn a failed run green, hide child runs, and starve Spark or dbt, and it gives the checks and activity patterns that prevent them. It also covers deploying with a service principal when items run as their last publisher, and verifying a deploy by reading the Delta tables straight from OneLake.
 
 ## When to use it
 
@@ -14,6 +14,7 @@ Pipelines that deploy through fabric-cicd or the REST API can still fail in the 
 - Consecutive notebook activities fail with HTTP 430 on a small capacity
 - dbt or another warehouse query misses rows that just landed in the lakehouse
 - A schedule needs per-environment values but cannot take parameters
+- A CI service principal deploys the pipelines, or a deploy needs verifying from the data itself
 
 ## Example use cases
 
@@ -30,7 +31,7 @@ Pipelines that deploy through fabric-cicd or the REST API can still fail in the 
 | `README.md` | This file |
 | `example-input.md` | Example input for this skill |
 | `example-output.md` | Example output produced by this skill |
-| `reference.md` | Load-on-demand excerpt: Outlook alert and Fail activity JSON |
+| `reference.md` | Load-on-demand excerpts: Outlook alert and Fail activity JSON, OneLake integration check with delta-rs |
 
 ## How to use
 

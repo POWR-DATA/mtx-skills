@@ -15,6 +15,37 @@ $c = $c -replace '<old>', '<new>'
 [System.IO.File]::WriteAllText($p, $c, $utf8NoBom)
 ```
 
+The same edit in Python, and the repair for a file the naive round trip already damaged (`Â·`, `â€™`):
+
+```python
+s = open(p, encoding='utf-8').read()
+open(p, 'w', encoding='utf-8', newline='\n').write(s.replace('<old>', '<new>'))
+
+s = s.lstrip('\ufeff').encode('cp1252').decode('utf-8')   # repair mojibake
+```
+
+## Restoring CRLF under autocrlf
+
+An editing tool or `sed` turned a CRLF file into LF, so git showed a whole-file rewrite.
+
+```bash
+file <f>                                        # "with CRLF line terminators"?
+git -c core.autocrlf=false diff --stat <f>      # true size of the change
+sed -i 's/$/\r/' <f>                            # restore CRLF
+git -c core.autocrlf=false add <f>              # autocrlf=true would convert it back
+git diff --cached --stat                        # LF-committed JSON: confirm this is small
+```
+
+## Headless Edge screenshot
+
+The default profile cache returns stale pages after edits; a fresh profile each run avoids it.
+
+```powershell
+$prof = Join-Path (Get-Item $env:TEMP).FullName ("edge-" + [guid]::NewGuid())   # long form, not <USER>~1
+Start-Process msedge -Wait -ArgumentList '--headless', "--user-data-dir=$prof", '--no-first-run',
+  '--window-size=520,1000', "--screenshot=$out", $url        # below ~500px it still lays out at ~500px
+```
+
 ## Commit message via file
 
 ```powershell

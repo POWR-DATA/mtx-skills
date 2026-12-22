@@ -38,3 +38,18 @@ The Office 365 Outlook connection must already exist (created in the Fabric UI).
   }
 ]
 ```
+
+# OneLake integration check
+
+Read the tables straight from OneLake after a feed runs, so the check does not trust the notebooks' own evidence.
+
+```python
+token = credential.get_token("https://storage.azure.com/.default").token
+opts = {"bearer_token": token, "use_fabric_endpoint": "true"}
+uri = "abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<lakehouse>.Lakehouse/Tables/<table>"
+
+dt = DeltaTable(uri, storage_options=opts)
+t = ...  # read dt with engine="datafusion": Fabric tables have deletion vectors
+t = t.cast(pa.schema([f.with_type(pa.string()) if f.type == pa.string_view() else f for f in t.schema]))
+rows = t.filter(pc.field("pipeline_run_id") == job_instance_id)   # @pipeline().RunId == API job instance id
+```

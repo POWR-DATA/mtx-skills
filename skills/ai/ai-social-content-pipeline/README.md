@@ -4,7 +4,7 @@ Build an automated LLM pipeline that drafts, fact-checks and renders social post
 
 ## What this skill does
 
-Covers the failure modes that make an unattended content pipeline quietly wrong rather than obviously broken: drafts edited around their own validation, a risk classifier that flags place names, Title Case that mangles acronyms like GLP-1, image briefs that produce uniformly brown cards, and an in-code spend estimate that drifts three times optimistic because crashed runs book nothing.
+Covers the failure modes that make an unattended content pipeline quietly wrong rather than obviously broken: drafts edited around their own validation, a risk classifier that flags place names, Title Case that mangles acronyms like GLP-1, image briefs that produce uniformly brown cards, and an in-code spend estimate that drifts three times optimistic because crashed runs book nothing. It also covers switching to auto picks safely, learning the owner's taste from real decisions, and judging growth by cost per post against follower change.
 
 ## When to use it
 
@@ -12,7 +12,8 @@ Covers the failure modes that make an unattended content pipeline quietly wrong 
 - The pipeline moves from on-demand to scheduled, so nobody sees each run
 - A risk or safety classifier is holding posts that are obviously harmless
 - Rendered cards show wrong casing, clipped descenders, or all look the same
-- The budget tracker and the provider console disagree
+- The budget tracker and the provider console disagree, or runs keep failing and paying after a model is retired
+- You are moving from human picks to auto mode, or judging whether the automation is growing the account
 
 ## Example use cases
 
@@ -29,7 +30,7 @@ Covers the failure modes that make an unattended content pipeline quietly wrong 
 | `README.md` | This file |
 | `example-input.md` | Example input for this skill |
 | `example-output.md` | Example output produced by this skill |
-| `reference.md` | Load-on-demand excerpts — re-validation, stem regex, acronym-aware casing, glyph-bounds gradient, cost booking |
+| `reference.md` | Load-on-demand excerpts — re-validation, stem regex, acronym-aware casing, glyph-bounds gradient, cost booking, model preflight |
 
 ## How to use
 

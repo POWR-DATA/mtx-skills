@@ -2,7 +2,7 @@
 name: static-website-hosting
 description: Provision and deploy a static website on Azure Static Web Apps with Bicep IaC, GitHub Actions CI/CD, deploy tokens, region choice, and multi-site layouts
 author: PowerData
-version: 2.5.0
+version: 2.6.0
 license: MIT
 ---
 
@@ -57,37 +57,28 @@ Provide as many of the following as available. Partial inputs are acceptable —
 - **A green workflow run is not proof a change is live on prod.** When the deploy workflow is bound only to the dev Static Web App and prod is promoted by a separate manual script, merging to `main` never reaches prod and prod can silently lag for weeks. Verify by fetching the live site, following every code-split chunk the entry file references, and grepping for a marker string — and note that URLs built from template literals never appear as one string in a minified bundle, so search for the fragments.
 - **Pass production build variables to the build process only, never to your shell.** Vite lets process environment variables override the committed `.env.production`, so a prod build is done by exporting the prod `VITE_*` values — but in PowerShell `$env:` persists for the rest of the terminal session, so the next `npm run dev` silently talks to the production backend. Set them for a child process and restore the caller's values in a `finally` block, and add a dev-server guard that refuses to start when it sees the production URL.
 - **Pass the same `--api-location` on every deploy, including web-only ones.** A `swa deploy` that omits it unlinks the Static Web App's managed API, so every `/api/*` route starts returning 500 "Backend call failure" while the secrets and code are unchanged. After each deploy, call one API route and assert its normal status (for example a 401 when unauthenticated).
+- **`swa deploy <dir>` uses the FIRST `staticwebapp.config.json` it finds searching the current working directory recursively, not the one in `<dir>`.** Run from a repo root it applied another site's strict-CSP config; run from a parent of several repos it picked a BOM-encoded config and deployed an empty site (404 everywhere while reporting success). Run it from the parent of a folder that is the only one holding a config, check the "Found configuration file:" line before trusting the deploy, and never run it from inside the app folder (`deploy .` made the StaticSitesClient binary exit 1). See *SWA CLI config discovery and BOM* in `reference.md`.
+- **Write `staticwebapp.config.json` without a UTF-8 BOM.** SWA rejects a config saved with a BOM ("Unexpected token"), and an agent's file-writing tool produced one; write config JSON with `printf` or `WriteAllText` with a no-BOM encoding. Allow about 2 minutes after "deployed" before a new SWA environment serves (404 meanwhile).
 
 ## Process
 
 1. **Confirm inputs** — domain, audience region, Azure subscription, GitHub repo, single vs multi-site layout. Ask for anything missing.
-
 2. **Design the resource structure** — resource group `rg-<workload>-<env>`; SWA `stapp-<workload>-<env>` (one per site — marketing, `go.<domain>`, portal); region East Asia for Australian audiences (edge-served regardless)
-
 3. **Write the Bicep template** (`infra/main.bicep`)
    - Bare `Microsoft.Web/staticSites` with `sku: { name: 'Free', tier: 'Free' }`, `properties: {}` — no repository properties; optional `customDomains` child behind `if (deployCustomDomain)`, default `false`
    - Use `existing` if the resource already exists; outputs `defaultHostname`, `siteName`, `resourceGroupName`
-
 4. **Write the parameters file** (`infra/parameters/prod.parameters.json`) — `siteName`, `location`, `skuName` (+ `deployCustomDomain`/`customDomain` if used); no secrets
-
 5. **Write deploy scripts** (`scripts/deploy-infra.ps1` and `.sh`) — default to the CAF resource group, support `--what-if`, avoid `2>&1` on native executables in PowerShell 5.1
-
-6. **Write the baseline `staticwebapp.config.json`** — `globalHeaders` security headers + `Cache-Control: public, must-revalidate, max-age=30`, `.xml`/`.json` MIME types, `/sitemap.xml` route
-
+6. **Write the baseline `staticwebapp.config.json`** — `globalHeaders` security headers + `Cache-Control: public, must-revalidate, max-age=30`, `.xml`/`.json` MIME types, `/sitemap.xml` route; saved as UTF-8 without a BOM
 7. **Configure GitHub Actions**
    - Deployment token: `az staticwebapp secrets list --name <name> --resource-group <rg>` → `$t = (…).properties.apiKey.Trim()` → `gh secret set AZURE_SWA_TOKEN --body $t`
    - Workflow: single deploy job with `app_location: "/"`, `api_location: ""`, `output_location: "/"`
    - Not yet provisioned? `if: vars.<FLAG> == 'true'` on the job; set the variable after Bicep succeeds
    - Second SWA from a subfolder: separate workflow, `app_location: <subfolder>`, `skip_app_build: true`, its own token secret, `paths:` filter
-
 8. **Preview locally** — serve the repo root over HTTP (`python -m http.server <port> --directory <root>`) so root-absolute assets resolve; they do not from `file://`. Preview via `.html`/trailing-slash paths — the plain server does not apply `staticwebapp.config.json`. Confirm redirects, CSP and clean URLs only after deploy.
-
-9. **Deploy and confirm** — Bicep `--what-if` then deploy; build once in a fresh worktree and check `dist` has its root files; push; poll `gh run list --json headSha,status,conclusion` for the sha; fetch `https://<defaultHostname>/` and run the smoke test (key assets 200, no 4xx, content painted)
-
+9. **Deploy and confirm** — Bicep `--what-if` then deploy; build once in a fresh worktree and check `dist` has its root files; push (or `swa deploy`, checking its "Found configuration file:" line names the intended config); poll `gh run list --json headSha,status,conclusion` for the sha; fetch `https://<defaultHostname>/` and run the smoke test (key assets 200, no 4xx, content painted)
 10. **Preview and publish through pull requests** — share PR staging links with a warning that their forms write to production; for a change held until go-live, add the publish-prep commit, then `gh pr ready` and `gh pr merge --merge --delete-branch`
-
 11. **Hand off** — custom domains, DNS and TLS → `azure-swa-custom-domains`; routing, caching, CSP, hidden files → `static-website-config-and-csp`
-
 12. **Document the deployment** — SWA name(s), default hostname(s), secret and variable names, workflow files, subfolder layout
 13. **Prove the change is live on the environment you meant.** Fetch the deployed site (not the workflow status), follow its code-split chunks, and grep for a marker; for a separately-promoted prod app, run the promotion script and re-verify.
 
@@ -122,6 +113,7 @@ The AI should produce:
 - [ ] Live-site verification done by polling `gh run list` for the sha, then fetching changed pages with a cache-buster and grepping chunks for a marker — not by a green workflow run; held changes carry a publish-prep commit (dates, sitemap `lastmod`)
 - [ ] Prod build variables scoped to the build child process and restored afterwards; dev server guards against the production URL
 - [ ] Every deploy, including web-only ones, passes the API location, and one API route is called afterwards to confirm its normal status
+- [ ] `swa deploy` run from a parent whose only `staticwebapp.config.json` is the intended one, "Found configuration file:" checked; config JSON saved without a BOM
 
 ## Avoid
 
@@ -141,6 +133,8 @@ The AI should produce:
 - Uploading a `dist` left by overlapping or interrupted `expo export --clear` runs — build once in a fresh worktree and check its root files
 - Sharing a PR staging link without saying its forms write to the production backend
 - Exporting prod `VITE_*` values into the interactive PowerShell session — the next `npm run dev` then points at production
+- Running `swa deploy` from a repo root, a parent of several repos, or inside the app folder (`deploy .`): it picks the first config it finds recursively, or the StaticSitesClient exits 1
+- Saving `staticwebapp.config.json` with a UTF-8 BOM, or treating a 404 in the first two minutes after "deployed" as a failed deploy
 
 ## Example usage
 
