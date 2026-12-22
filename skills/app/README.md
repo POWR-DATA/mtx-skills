@@ -18,6 +18,8 @@ These skills cover the full delivery lifecycle for Python-based multi-platform a
 | [Resend Email Sending](resend-email-sending/) | Resend as an application's email provider — API key and domain scoping, marketing vs transactional stream separation, Svix-signed delivery webhooks with suppression | Marketing Email Campaign (web) |
 | [Supabase Postgres Guardrails](supabase-postgres-guardrails/) | Supabase Postgres functions, RPCs and triggers that are safe to expose — explicit EXECUTE grants, null-safe ownership checks, server-side trust and masking, PostgREST error codes, real SQL tests in CI | Supabase Migration Promotion |
 | [Supabase Migration Promotion](supabase-migration-promotion/) | Schema changes moved between dev and production safely — checking what each project runs, single-migration promotion via the Management API, re-runnable migrations and rollbacks | — |
+| [WPF Desktop App](wpf-desktop-app/) | Build and test a WPF desktop app on modern .NET on Windows: GPU rendering traps, memory baselines, runtime XAML smoke tests, dispatcher loops, test-runner and Smart App Control traps | Windows Desktop Release |
+| [Windows Desktop Release](windows-desktop-release/) | Sign and ship a Windows desktop app with Azure Artifact Signing and Velopack: x64 signing client on Arm64, publisher-pinned integrity checks, update hooks | — |
 
 ## Suggested delivery sequence
 

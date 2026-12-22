@@ -14,6 +14,8 @@ These skills cover the most frequently needed patterns in data engineering and a
 | [Data Pipeline Designer](data-pipeline-designer/) | Design a high-level source-to-target data pipeline | — |
 | [Geospatial Source Database](geospatial-source-database/) | Work with geospatial data sources (PostGIS, SQL Server, Natural Earth) and handle data-specific quirks | — |
 | [Excel Power Query Postgres](excel-power-query-postgres/) | Connect Excel Power Query to PostgreSQL (including Supabase) — the Npgsql driver that works, credential caching and sharing, first-load refresh, and COM-automation traps | — |
+| [Fabric Pipelines as Code](fabric-pipelines-as-code/) | Author Microsoft Fabric pipelines as code: activity-name rules, failure alerting, service principal limits, deploy verification | Incremental Delta Loads |
+| [Incremental Delta Loads](incremental-delta-loads/) | Incremental loads into Delta tables that survive replays, late arrivals and deletes: checkpoints, batch identity, SCD2, soft deletes, quarantine, MERGE checks | — |
 
 ## Suggested delivery sequence
 

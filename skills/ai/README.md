@@ -10,6 +10,7 @@ These skills cover the delivery lifecycle for AI-powered systems: agent design, 
 |---|---|---|
 | [AI Social Content Pipeline](ai-social-content-pipeline/) | Build an automated LLM pipeline that drafts, fact-checks and renders social posts — validation on every edit, defensible risk classification, correct typography, image briefs and spend tracking | GitHub Actions Scheduled Automation (infra) |
 | [Remote MCP Server](remote-mcp-server/) | A public remote MCP server for AI connector directories — custom-domain proxy, domain verification, tool annotations, MCP Apps widgets, output sanitisation, spoof-proof rate limits | — |
+| [Unattended Claude Code Runner](unattended-claude-code-runner/) | Run Claude Code headless on a schedule in a separate clone to work a GitHub issue queue: rules memory does not carry, attribution hook, tool lists, once-a-day guard | — |
 
 ## Adding a new AI skill
 

@@ -91,7 +91,8 @@ Skills are written in Markdown and are designed to be copied into AI tools, refe
 | [Data Pipeline Designer](skills/data/data-pipeline-designer/) | Design high-level data pipelines for source-to-target data flows |
 | [Geospatial Source Database](skills/data/geospatial-source-database/) | Work with geospatial data sources (PostGIS, SQL Server, Natural Earth) and handle data-specific quirks |
 | [Excel Power Query Postgres](skills/data/excel-power-query-postgres/) | Connect Excel Power Query to PostgreSQL (including Supabase) — the Npgsql driver that works, credential caching and sharing, first-load refresh, and COM-automation traps |
-| [Fabric Pipelines as Code](skills/data/fabric-pipelines-as-code/) | Author Microsoft Fabric pipelines as code: UI activity-name rules, failure alerting that keeps a run Failed, UI-only Outlook connections, child-run monitoring, parameterless schedules, long-running getDefinition, Spark session sharing, SQL endpoint refresh before dbt, and typeless bronze JSON |
+| [Fabric Pipelines as Code](skills/data/fabric-pipelines-as-code/) | Author Microsoft Fabric pipelines as code: UI activity-name rules, failure alerting that keeps a run Failed, UI-only Outlook connections, child-run monitoring, parameterless schedules, long-running getDefinition, Spark session sharing, service principal deploys that run as the last publisher, SQL endpoint refresh before dbt, typeless bronze JSON, and OneLake integration tests |
+| [Incremental Delta Loads](skills/data/incremental-delta-loads/) | Design incremental loads into Delta tables that survive replays, late arrivals and deletes: watermark checkpoints and batch identity, SCD2 rebuilt from applied deliveries, soft deletes with snapshot guards, quarantine that does not delete keys, MERGE classification checked against operationMetrics |
 
 ### App skills
 
@@ -116,6 +117,8 @@ Skills are written in Markdown and are designed to be copied into AI tools, refe
 | [Supabase Migration Promotion](skills/app/supabase-migration-promotion/) | Move Supabase schema changes between dev and production safely — checking what each project actually runs, promoting single migrations through the Management API, re-runnable migrations and rollbacks, and live function definitions as the base |
 | [Rewarded Ads](skills/app/rewarded-ads/) | Add rewarded ads with working consent and server-side verification: the consent message that only shows in builds shipping the ads SDK, signature checks over the decoded callback query, the console's Verify URL probe, and per-day caps in local market time |
 | [Android Emulator Smoke CI](skills/app/android-emulator-smoke-ci/) | Run Maestro smoke tests on a hosted Android emulator in CI: a retrying emulator install, whole-node selectors, clearing cached signed-in state, and honest evidence for audio and harness failures |
+| [WPF Desktop App](skills/app/wpf-desktop-app/) | Build and test a WPF desktop app on modern .NET on Windows: the Adreno GPU colour swap, a bare-app memory baseline, runtime XAML smoke tests, dispatcher feedback loops, tray Efficiency Mode, csproj and test-runner traps, Smart App Control blocks |
+| [Windows Desktop Release](skills/app/windows-desktop-release/) | Sign and ship a Windows desktop app with Azure Artifact Signing and Velopack: the x64 signing client on Arm64, short-lived certificates and publisher-pinned self-integrity checks, Velopack hooks at the start of Main, releases in a separate public repo |
 
 ### Web skills
 
@@ -145,6 +148,7 @@ Skills are written in Markdown and are designed to be copied into AI tools, refe
 | [Windows CLI Gotchas](skills/infra/windows-cli-gotchas/) | Run native CLIs reliably from PowerShell 5.1 and Git Bash on Windows — quoting, JSON payloads, stderr and exit codes, MSYS path mangling, which shell for which tool |
 | [Azure Encrypted Database Backups](skills/infra/azure-encrypted-database-backups/) | Run encrypted, immutable Postgres backups on Azure — a scheduled Container Apps job with Key Vault credentials, age encryption to two recipients, locked blob retention, restore rehearsal, and alerts that do not page falsely |
 | [Cloudflare R2 Static Data](skills/infra/cloudflare-r2-static-data/) | Publish large versioned static datasets on Cloudflare R2 — bulk sync by key prefix, immutable caching on versioned keys, a custom domain instead of r2.dev, and completeness checks before a release points at the data |
+| [GitHub Actions Azure OIDC Deploy](skills/infra/github-actions-azure-oidc-deploy/) | Deploy to Azure from GitHub Actions with OIDC federated credentials in a public repository: immutable-id subjects and AADSTS700213, environment secrets and log masking, job gating on a repository variable, testing from a branch |
 
 ### Domain-specific skills
 
@@ -159,6 +163,7 @@ Skills are written in Markdown and are designed to be copied into AI tools, refe
 |---|---|
 | [AI Social Content Pipeline](skills/ai/ai-social-content-pipeline/) | Build an automated LLM pipeline that drafts, fact-checks and renders social posts — validation on every edit, defensible risk classification, correct typography, image briefs and spend tracking |
 | [Remote MCP Server](skills/ai/remote-mcp-server/) | Run a public remote MCP server for AI connector directories — a custom-domain proxy in front of the server, domain verification, tool annotations, MCP Apps widgets, output sanitisation and spoof-proof rate limits |
+| [Unattended Claude Code Runner](skills/ai/unattended-claude-code-runner/) | Run Claude Code headless on a schedule in a separate clone to work a GitHub issue queue: rules that project memory does not carry, a commit-msg hook, tool allow and deny lists, oldest-first ordering, an owner summary, a once-a-day guard |
 
 ---
 
