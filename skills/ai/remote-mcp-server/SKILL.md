@@ -2,7 +2,7 @@
 name: remote-mcp-server
 description: Run a public remote MCP server for AI connector directories — a custom-domain proxy in front of the server, domain verification, tool annotations, MCP Apps widgets, output sanitisation and spoof-proof rate limits
 author: PowerData
-version: 1.2.0
+version: 1.3.0
 license: MIT
 ---
 
@@ -43,6 +43,7 @@ Partial inputs are fine. State assumptions for the rest.
 - **Check the caller's own limit before the shared ceiling.** In the other order, one busy address can use up everyone's shared budget before its own limit stops it.
 - **Version the card widget's resource URI and drive its theme from config.** A host may keep showing a cached card widget after the HTML changes, so bump a version in the resource URI with each card change and keep serving the older versions. Drive per-season colours from config rows keyed by season id so a season switch needs no redeploy, falling back to a neutral theme when a season has no row.
 - **Call third-party APIs through the app's relay, and tell upstream errors from misses.** An MCP tool that geocodes through a third-party API must use the same relay as the rest of the app (Photon returned 403 to direct Supabase requests) and must report upstream errors separately from genuine misses. Here the failure was hidden by a 30-day geocode cache and only surfaced as "No match" for every area once the cache expired. Add a scheduled smoke query for a known-good area that alerts on "No match". See *Upstream errors are not misses* in `reference.md`.
+- **Expect a short 502 straight after a redeploy.** Calls through the Anthropic connector proxy returned a Cloudflare 502 for about a minute after the MCP server was redeployed, then recovered. Wait 60–75 seconds and retry before treating a 502 as a failed fix.
 
 ## Process
 
@@ -89,6 +90,7 @@ Partial inputs are fine. State assumptions for the rest.
 
 - Submitting a platform function URL to a directory instead of a domain the service owns
 - Passing caller `Authorization`, `apikey` or `Cookie` headers through to the function
+- Treating a 502 in the first minute after a redeploy as a failed fix — wait 60–75 seconds and retry
 - Declaring the custom domain in the wrangler config, where a routine `wrangler deploy` can change DNS
 - Serving the verification token under `/mcp`, wrapping it in HTML or JSON, or committing it to git
 - Omitting `title` or leaving any of the three hints implicit, on any tool

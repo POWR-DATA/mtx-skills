@@ -119,6 +119,27 @@ Homepage: `Organization` plus `WebSite` in one `@graph`.
 
 Nested pages: `BreadcrumbList` whose items match the visible breadcrumb trail. Leave out `ProfessionalService` (deprecated on schema.org), sitelinks search box markup (retired Nov 2024) and FAQ markup for rich results (gone May 2026).
 
+## Article structured data
+
+Article pages: `BlogPosting` with real ISO dates, an author who can be resolved, the series it belongs to, and both images. Add the `datePublished` only at sign-off, never from a draft.
+
+```html
+<script type="application/ld+json">
+{ "@context": "https://schema.org", "@type": "BlogPosting",
+  "headline": "<Title naming the key search term>",
+  "datePublished": "2026-12-24T09:00:00+11:00", "dateModified": "2026-12-24T09:00:00+11:00",
+  "author": { "@type": "Person", "name": "<Author>", "url": "https://www.<domain>/about", "jobTitle": "<Role>" },
+  "isPartOf": { "@type": "CreativeWorkSeries", "name": "<Series name>", "url": "https://www.<domain>/insights/<series>" },
+  "image": ["https://www.<domain>/img/<slug>-hero-1600x900.jpg", "https://www.<domain>/img/<slug>-social-1200x630.jpg"],
+  "publisher": { "@id": "https://www.<domain>/#org" } }
+</script>
+<meta property="article:published_time" content="2026-12-24T09:00:00+11:00">
+<meta property="article:author" content="https://www.<domain>/about">
+<meta property="article:tag" content="<topic>">
+```
+
+Run each article URL through the Rich Results Test (expect Article and Breadcrumbs) before announcing it, and through LinkedIn Post Inspector after any change to its og:image.
+
 ## IndexNow
 
 Commit `/<key>.txt` whose body is the key, then add a non-fatal post-deploy step:

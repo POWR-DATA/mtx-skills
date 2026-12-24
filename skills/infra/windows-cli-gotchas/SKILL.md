@@ -2,7 +2,7 @@
 name: windows-cli-gotchas
 description: Run native CLIs reliably from PowerShell 5.1 and Git Bash on Windows — quoting, encoding, JSON payloads, stderr and exit codes, MSYS path mangling, which shell to use for which tool, and Git Bash sed line-ending rewrites
 author: PowerData
-version: 1.6.0
+version: 1.7.0
 license: MIT
 ---
 
@@ -76,6 +76,7 @@ Any time `az`, `gh`, `git`, `supabase`, `curl.exe`, `python`, `msedge`, or `npx`
 - **`Invoke-WebRequest -MaximumRedirection 0` throws on a 3xx in PowerShell 5.1** ("Operation is not valid due to the current state of the object") instead of returning the response. Catch the exception and read the status from it, or check redirect chains with `curl.exe -s -o NUL -w "%{http_code} %{redirect_url}"`.
 - **A page served without a charset is decoded as Latin-1 and looks like mojibake that is not there.** Azure Static Web Apps serves HTML as `text/html` with no charset, so `Invoke-WebRequest` reports corrupted characters on a perfectly good deploy. Read raw bytes before concluding anything: `[Text.Encoding]::UTF8.GetString((New-Object Net.WebClient).DownloadData($u))`.
 - **Verify a deploy with the full SHA.** `gh run list --commit <full-sha> --json databaseId --jq ".[0].databaseId"` (a short SHA returns nothing), then `gh run watch <id> --exit-status` before curling — new files 404 until the workflow completes. If a watch runs long, poll `gh run list --json headSha,status,conclusion` instead (`gh run watch` once hung past ten minutes; see `static-website-hosting`).
+- **Bypass the system proxy for local HTTP checks from Python.** Python `urllib` requests to a local preview server hung on Windows until the opener was built with `urllib.request.ProxyHandler({})` and the URL used `127.0.0.1` with a timeout, while curl to the same server worked throughout; the likely cause is `urllib` honouring the system proxy settings.
 
 ## Process
 
@@ -130,6 +131,7 @@ Any time `az`, `gh`, `git`, `supabase`, `curl.exe`, `python`, `msedge`, or `npx`
 - Starting a server as a child of a console that will close; trusting a COM save while the user has the file open; waiting on an unbounded headless probe of a live SPA
 - `--jq` expressions containing string literals from PowerShell; short SHAs with `gh run list --commit`
 - Concluding a deploy corrupted characters from an `Invoke-WebRequest` body without checking raw bytes
+- Default `urllib.request.urlopen` against `localhost` for local checks — build an opener with `ProxyHandler({})`, use `127.0.0.1` and set a timeout
 - Treating the trailing `claude-XXXX-cwd … No such file or directory` / exit 1 as a real failure
 - Chained `Remove-Item` calls, or `Remove-Item` in a command that also carries a leading-slash string
 
