@@ -2,7 +2,7 @@
 name: static-website-config-and-csp
 description: Configure and safely change a live static site on Azure Static Web Apps — staticwebapp.config.json routes, headers, caching and MIME types, Content Security Policy, and the front-end gotchas of editing a static HTML site in production
 author: PowerData
-version: 1.5.0
+version: 1.6.0
 license: MIT
 ---
 
@@ -47,7 +47,7 @@ Partial inputs are fine — infer from the repo and ask only where needed.
 - **`script-src 'self'` silently blocks inline `<script>` blocks *and* inline handler attributes (`onclick`, `onchange`).** They work locally (`file://` has no CSP) and fail on the live site. All JS lives in external same-origin `.js` files (`public/*.js` in a framework build); attach handlers with `addEventListener`. Keeping inline head scripts instead needs a `sha256-` hash per script in the policy, and each hash changes whenever that script's text changes — moving the scripts out is the sturdier route.
 - **`style-src` still needs `'unsafe-inline'` until every `<style>` block and `style=` attribute is externalised** — extracting scripts alone does not let you tighten it. Deploy any new CSP as `Content-Security-Policy-Report-Only` first and clear the DevTools Console violations before enforcing. Give a page that will need a looser policy (e.g. a future ad page) its own route with its own header rather than loosening the site-wide one.
 - **Guard every shared-script DOM lookup with a null check.** `document.getElementById('year').textContent = …` on a page without that element throws and halts *all* later script on the page. Write `var el = …; if (el) el.textContent = …`.
-- **Cache-bust JS/CSS with a version query string** (`scripts.js?v=2`) and bump it whenever a change would break cached behaviour; after deploying, verify against the live URL (or hard refresh, Ctrl+Shift+R) — at `max-age=3600` the user may still be seeing the old file. A manually bumped `?v=` is easy to forget (the owner kept seeing old styles after a deploy): when pages come from a generator script, have it stamp each CSS/JS reference with a short hash of the file's content, so every changed asset gets a new URL automatically and unchanged ones stay cached. See *Cache-busting* in `reference.md`.
+- **Cache-bust JS/CSS with a version query string** (`scripts.js?v=2`) and bump it whenever a change would break cached behaviour; after deploying, verify against the live URL (or hard refresh, Ctrl+Shift+R) — at `max-age=3600` the user may still be seeing the old file. A manually bumped `?v=` is easy to forget (the owner kept seeing old styles after a deploy): when pages come from a generator script, have it stamp each CSS/JS reference with a short hash of the file's content, so every changed asset gets a new URL automatically and unchanged ones stay cached. A shared script such as a header/footer web component has the same problem: the owner's browser keeps serving the old file under `max-age=3600, must-revalidate`, so a fixed layout still looks broken to them. Tell reviewers to hard-refresh before reporting a regression, and expect real visitors to pick the change up within the cache lifetime. See *Cache-busting* in `reference.md`.
 - **On a templating-free static site every shared component is a separate copy per page.** Read each page's actual nav markup before editing — CTA text, hrefs and aria attributes routinely differ.
 - **Mobile menu dropdowns live inside `<header>`, not after it** — a sticky header is a containing block; a nav outside it loses `backdrop-filter` and sticky positioning. When adding a hamburger menu, audit and replace stale mobile media-query rules for the nav rather than appending.
 - **Reorganising into subfolders: redirect every old URL** — 301 for public/SEO pages, 302 for transient/auth pages — so links and app deep-links keep working. SWA serves `index.html` for a directory and `foo.html` for `/foo`; add an explicit `rewrite` for the no-trailing-slash folder URL to pin the canonical. Convert relative asset references (`styles.css`, `assets/…`) to root-absolute (`/styles.css`) on any relocated page — they otherwise 404. When `products.html` sits beside a `products/` folder of sub-pages, add an explicit `{"route": "/products", "rewrite": "/products.html"}` next to the `.html` to clean-URL 301, and give each sub-page its own rewrite and `.html` 301 (verified on the PR preview, where `/products` kept serving the hub). See *Hub page beside its folder* in `reference.md`.
@@ -60,11 +60,12 @@ Partial inputs are fine — infer from the repo and ask only where needed.
 - **A page that is an App Link / Universal Link target is verified domain-wide by `.well-known/assetlinks.json`** (`handle_all_urls`) — moving its URL needs no assetlinks edit, but the app's intent-filter paths and any auth redirect URLs must be updated app-side.
 - **The SWA edge serves the previous HTML for a minute or two after a successful deploy.** A check run straight after `gh run watch` showed five of seven pages still on old content and looked like a partial deploy. Verify with a cache-busting query string plus a `Cache-Control: no-cache` request header before concluding anything failed.
 - **Scope every bulk edit to its own block.** A site's nav and footer can contain the same link pairs, so a regex meant to add a footer link also rewrote the nav and put a fifth item in the main nav on seven pages — pages whose nav link carried `aria-current` escaped only by accident. Anchor the edit inside `<nav ...>...</nav>` or the footer `<div>`, and afterwards verify the nav's exact item list rather than checking the new link exists somewhere on the page.
-- **Specificity turns a span into a nav link the moment you make it an anchor.** `.site-nav a` (0,1,1) beats a bare `.nav-pill` (0,1,0), so a pill silently adopts the nav link's padding, radius and colour; carry both selectors (`.nav-pill, .site-nav a.nav-pill`). For a two-row mobile header, put the login link outside `<nav>` as a sibling of the brand, give the header wrapper `flex-wrap: wrap`, let `.brand { margin-right: auto }` push the login link right on row one with the nav at `width: 100%` on row two, and swap `order` at desktop widths so the login link sits furthest right.
+- **Specificity turns a span into a nav link the moment you make it an anchor.** `.site-nav a` (0,1,1) beats a bare `.nav-pill` (0,1,0), so a pill silently adopts the nav link's padding, radius and colour; carry both selectors (`.nav-pill, .site-nav a.nav-pill`). New components layered on a legacy stylesheet are overridden the same way: `.prose p { margin: 0 0 1.1em }` (0,1,1) beat `.article-body > * { margin-inline: auto }` (0,1,0) and left the text column off-centre, and a legacy `.prose th { text-transform: uppercase }` leaked into a new table. Raise specificity deliberately (`.prose.article-body > *`, `.prose .article-table th`) and check the computed style, not just the new rule. For a two-row mobile header, put the login link outside `<nav>` as a sibling of the brand, give the header wrapper `flex-wrap: wrap`, let `.brand { margin-right: auto }` push the login link right on row one with the nav at `width: 100%` on row two, and swap `order` at desktop widths so the login link sits furthest right.
 - **A shortened link label must still appear in its `aria-label`.** WCAG 2.5.3 (Label in Name) means voice-control users saying "click Login" match nothing if the accessible name says "Practitioner portal". Changing a visible label from "Portal" to "Login" therefore also means changing `aria-label="Practitioner portal"` to `aria-label="Practitioner login"`.
 - **Self-hosted MP4s need an explicit MIME mapping to stream.** Map `.mp4` to `video/mp4` in `mimeTypes` and byte-range requests return 206; set CSS `aspect-ratio` to the encoded dimensions so the player reserves its space before the poster loads. Because `/assets/*` carries a long cache, reference videos and posters with `?v=N` and bump it whenever a file is replaced.
 - **Check that every referenced asset actually resolves when touching a page's head.** Pages carried a `<script src="/canonical.js">` for a file that did not exist, so it 404ed on every load of three pages and left them with no canonical tag at all. Prefer a static `<link rel="canonical">` over a script-injected one.
-- **A narrow headless window is not a phone viewport.** Headless Edge with `--window-size=412,...` did not produce a true phone-width layout and clipped it; rendering the page inside a 412 px-wide iframe in a larger window and cropping the column produced the real mobile layout. The iframe trick only works against a local static server: on the deployed site the production security headers (`frame-ancestors` / `X-Frame-Options`) block the frame and the screenshot shows a blocked page. For deployed or preview URLs, ask the owner for a phone screenshot.
+- **A narrow headless window is not a phone viewport.** Headless Edge/Chrome will not lay out below roughly 500 px with `--window-size`, and an iframe wrapper can render blank — and on the deployed site the production `frame-ancestors` / `X-Frame-Options` headers block the frame anyway. Emulate the device over the DevTools protocol instead (see the `headless-browser-review-screenshots` skill), or ask the owner for a phone screenshot of a deployed URL.
+- **Fit a headline to one line by measuring it.** Compute the title's width at the current font size, scale the `clamp()` maximum so the full title fits the column, and add `text-wrap: balance` so smaller screens wrap into even lines instead of orphaning the last word. For text overlaid on an aspect-locked photo, set the overlay's bottom padding as a percentage (padding % is relative to width) to keep a byline level with a logo inside the image at every width.
 - **`auto-fit` grids orphan cards in a fixed set.** `repeat(auto-fit, minmax(240px, 1fr))` cannot fit four cards in a 992 px content width (four cards plus gaps exceed it), so a four-plan pricing grid wrapped 3 + 1 with one orphaned card. For a fixed set of cards use explicit breakpoints — one column, two from about 560 px, four from about 960 px. See *Fixed card grid* in `reference.md`.
 
 ## Process
@@ -73,7 +74,7 @@ Partial inputs are fine — infer from the repo and ask only where needed.
 2. **Headers & cache** — security headers in `globalHeaders`; global short cache; per-asset routes before `/*`.
 3. **MIME & routes** — sitemap/robots/well-known/`.vcf` entries; 404 routes for internal files (directory + exact-match); redirects/rewrites for moved pages, one form per path (not both `/x` and `/x/`), specific routes before wildcards; a real `404` override instead of an SPA fallback; a build check for required root files such as `ads.txt`.
 4. **CSP** — externalise scripts (to same-origin files, not `sha256-` hashes) and handlers, then styles; copy reused third-party images into the repo (same-origin) rather than hotlinking under `img-src 'self'`; deploy Report-Only, clear violations, enforce; per-route CSP for pages that need CDN/Supabase or a looser policy.
-5. **Front-end edits** — inspect each page's markup, place mobile nav in `<header>`, replace stale media rules, null-guard shared scripts, root-absolute assets on moved pages, explicit breakpoints for fixed card sets, bump `?v=` (or content-hash stamp from the generator), tag outbound links only with approval.
+5. **Front-end edits** — inspect each page's markup, place mobile nav in `<header>`, replace stale media rules, null-guard shared scripts, root-absolute assets on moved pages, explicit breakpoints for fixed card sets, deliberate specificity over legacy rules, bump `?v=` (or content-hash stamp from the generator), tag outbound links only with approval.
 6. **Test routing on the PR preview** (or a local server that applies the config) before merging.
 7. **Deploy and verify live** — fetch the live URL for headers, 404s on hidden files, redirects, CSP console; hard refresh for cached JS/CSS; for phone layout on a deployed URL, ask the owner for a phone screenshot.
 8. **Verify the deploy past the edge cache** — cache-busting query plus `Cache-Control: no-cache`, on every page you changed, not just one; unknown paths return 404 and required root files serve as `text/plain`.
@@ -105,11 +106,12 @@ Partial inputs are fine — infer from the repo and ask only where needed.
 - [ ] Post-deploy verification used a cache-busting query and `no-cache`, not a bare fetch
 - [ ] Bulk edits anchored inside their own block; nav item list verified exactly afterwards
 - [ ] New nav anchors carry both selectors so nav-link specificity does not override them
+- [ ] Headlines meant to fit one line are measured, with `clamp()` scaled to fit and `text-wrap: balance`
 - [ ] `aria-label` contains the visible label text (WCAG 2.5.3)
 - [ ] `.mp4` mapped in `mimeTypes`, `aspect-ratio` set, media referenced with `?v=N`
 - [ ] Every asset referenced from a changed `<head>` resolves; canonical is a static `<link>`
 - [ ] Fixed card sets use explicit breakpoints, not `auto-fit` + `minmax`
-- [ ] Phone layout of a deployed or preview URL checked from the owner's phone screenshot, not a framed or narrow headless render
+- [ ] Phone layout checked by DevTools device emulation or the owner's phone screenshot, not a narrow window or framed render
 
 ## Avoid
 
@@ -119,27 +121,24 @@ Partial inputs are fine — infer from the repo and ask only where needed.
 - Adding CSP directives to an `<iframe srcDoc>` — it inherits the parent page's policy; fix the parent's `img-src`
 - Hotlinking a cross-origin image on an `img-src 'self'` site — copy the file into the repo and reference it same-origin
 - Assuming a `redirect` route forwards the query string — it drops it
-- Adding inline scripts or handler attributes to a `script-src 'self'` site — they pass locally and fail live
-- Hashing inline head scripts into the CSP — every text change breaks the hash; move them to same-origin files
+- Adding inline scripts or handler attributes to a `script-src 'self'` site (they pass locally and fail live), or hashing inline head scripts into the CSP (every text change breaks the hash) — move them to same-origin files
 - Loosening the site-wide CSP for one page (an ad page) — give it its own route and header
 - Dropping `'unsafe-inline'` from `style-src` before every inline style is extracted
 - Enforcing a new CSP without a Report-Only pass
 - Leaving shared-script DOM lookups unguarded — one missing element halts the page's JS
 - Keeping relative asset paths when moving a page into a subfolder — they 404
 - Assuming nav markup is identical across pages, or placing a mobile menu after `</header>`
-- Judging a JS/CSS deploy from a normally-cached tab — verify the live URL or hard refresh
-- Concluding a deploy half-failed from a fetch made seconds after it completed — the edge is still serving the old HTML
+- Judging a JS/CSS deploy, or reporting a regression in a shared script, from a normally-cached tab (verify the live URL or hard refresh), or concluding a deploy half-failed from a fetch made seconds after it completed (the edge is still serving the old HTML)
 - Running a link-pair regex across a whole page when nav and footer share the same pairs
-- Styling a new nav pill with a bare class and expecting it to beat `.site-nav a`
+- Styling a new nav pill, or a new component on a legacy stylesheet, with a bare class and expecting it to win — check the computed style
 - Shortening a visible link label without updating its `aria-label`
-- Serving self-hosted MP4s without a `mimeTypes` entry, or replacing a cached asset without bumping `?v=`
+- Serving self-hosted MP4s without a `mimeTypes` entry, replacing a cached asset without bumping `?v=`, or bumping `?v=` by hand when a generator could stamp a content hash
 - Injecting the canonical tag from a script, or leaving a reference to a deleted file in `<head>`
-- Taking phone screenshots by shrinking the headless window — render in an iframe at the target width locally; on a deployed URL the frame is blocked, so ask the owner for a phone screenshot
+- Taking phone screenshots by shrinking the headless window or framing the page — emulate the device over the DevTools protocol, or ask the owner for a phone screenshot of a deployed URL
 - `repeat(auto-fit, minmax(240px, 1fr))` for a fixed set of four cards — it wraps 3 + 1 in a 992 px container
 - Listing both `/x` and `/x/` as routes (duplicate route, failed deploy), or a wildcard above the specific route it would swallow
 - An SPA navigation fallback that answers unknown paths with 200 and the home page (a soft 404)
 - Trusting a plain local static server for routing, or assuming a required root file is live because a sibling file is
-- Relying on a manually bumped `?v=` when a generator could stamp a content hash
 
 ## Example usage
 
