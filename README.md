@@ -10,7 +10,7 @@ These skills are not just prompts. They are lightweight delivery procedures that
 
 ## Tool-agnostic by design
 
-Matrix Skills are written to the open `SKILL.md` standard, so the *same* skill runs across Claude Code, Cursor, GitHub Copilot, Windsurf, Gemini CLI, and 30+ other agents — install once with [Skillfish](https://github.com/POWR-DATA/skillfish) and they appear in every tool on your machine.
+Matrix Skills are written to the open `SKILL.md` standard, so the *same* skill runs across Claude Code, Cursor, GitHub Copilot, Windsurf, Gemini CLI, and 30+ other agents — install once with [Skillfish](https://github.com/knoxgraeme/skillfish) and they appear in every tool on your machine.
 
 That is the difference between this library and a tool-specific marketplace:
 
@@ -27,7 +27,7 @@ Your skill library outlasts whatever tool you happen to use today.
 
 **I want to use skills in my projects**
 
-Use [Skillfish](https://github.com/POWR-DATA/skillfish) to install skills into your Claude Code projects:
+Use [Skillfish](https://github.com/knoxgraeme/skillfish) to install skills into your Claude Code projects:
 
 ```bash
 npx skillfish add POWR-DATA/mtx-skills
@@ -154,7 +154,7 @@ Skills are written in Markdown and are designed to be copied into AI tools, refe
 
 | Skill | Description |
 |---|---|
-| [Time Series Use Case Assessment](skills/domain/time-series-use-case-assessment/) | Assess whether a use case is suitable for time series analysis and select an appropriate approach |
+| [Time Series Use Case Assessment](skills/domain/time-series-use-case-assessment/) | Assess whether a use case is suitable for time series analysis and select an appropriate approach. See it in practice: [Time-series ingestion at scale (POWR DATA Insights)](https://www.powrdata.com.au/insights/time-series-ingestion-remote-sites) |
 | [App Terms and Policies](skills/domain/app-terms-and-policies/) | Draft and publish Terms of Service and policy pages for a subscription app — unlisted preview publishing, price-proof billing wording, insurance-aware liability terms, versioned acceptance flows |
 
 ### AI skills
